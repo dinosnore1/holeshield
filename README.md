@@ -46,6 +46,9 @@ platform. See
 platform packaging notes. The GitHub Actions workflow
 `.github/workflows/desktop.yml` builds all three platforms.
 
+The [Compose Query Log prototype](compose-prototype/README.md) is a separate
+UI experiment for desktop and Android. It does not change the production builds.
+
 ## What it does
 
 - **System-wide filtering on the device.** A local `VpnService` routes IPv4
