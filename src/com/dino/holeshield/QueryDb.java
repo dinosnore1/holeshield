@@ -227,13 +227,23 @@ final class QueryDb {
         return Retention.startOfDay(at);
     }
 
-    /** Rolling totals for the last 30 days, computed from the rows. */
+    /** Totals for a time range, computed from the rows. */
     static long[] totals(long since) {
         return totals(since, Long.MAX_VALUE);
     }
 
+    static long[] rollingTotals(long since) {
+        // Retention keeps nearly the whole table in this window. A sequential
+        // scan avoids a table lookup for every row visited through queries_at.
+        return totals(since, Long.MAX_VALUE, "queries NOT INDEXED");
+    }
+
     /** Totals between {@code from} and {@code to}, computed from the rows. */
-    static synchronized long[] totals(long from, long to) {
+    static long[] totals(long from, long to) {
+        return totals(from, to, "queries");
+    }
+
+    private static synchronized long[] totals(long from, long to, String table) {
         long[] out = new long[6];
         if (helper == null) return out;
         flush();
@@ -247,7 +257,7 @@ final class QueryDb {
                     + "COALESCE(SUM(CASE WHEN status='ERROR' THEN 1 ELSE 0 END),0),"
                     + "COALESCE(SUM(CASE WHEN blocked=0 AND status IN ('ALLOWED','CACHED','FORWARDED')"
                     + " AND rcode IN (0,3) THEN 1 ELSE 0 END),0)"
-                    + " FROM queries WHERE at >= ? AND at < ?",
+                    + " FROM " + table + " WHERE at >= ? AND at < ?",
                     new String[]{Long.toString(from), Long.toString(to)})) {
                 if (c.moveToFirst()) {
                     for (int i = 0; i < out.length; i++) out[i] = c.getLong(i);

@@ -115,6 +115,8 @@ public final class TestQueryDb extends Instrumentation {
         QueryDb.insert(outcome(at, "BLOCKED", 0, false));
         long[] totals = QueryDb.totals(Retention.cutoff(at));
         check(totals[5] == 3, "allowed excludes blocks and failures: " + Arrays.toString(totals));
+        check(Arrays.equals(totals, QueryDb.rollingTotals(Retention.cutoff(at))),
+                "optimized rolling totals match the indexed range");
         try (SQLiteDatabase db = open(context)) {
             db.beginTransactionNonExclusive();
             try {

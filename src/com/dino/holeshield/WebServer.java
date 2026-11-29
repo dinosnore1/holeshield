@@ -317,14 +317,15 @@ final class WebServer {
     private JSONObject summary(Prefs p) throws Exception {
         JSONObject root = new JSONObject();
         JSONObject q = new JSONObject();
-        q.put("total", Stats.queries());
-        q.put("allowed", Stats.allowed());
-        q.put("blocked", Stats.blocked());
-        q.put("percent_blocked", Stats.rate());
+        Stats.RollingTotals totals = Stats.rollingTotals();
+        q.put("total", totals.queries);
+        q.put("allowed", totals.allowed);
+        q.put("blocked", totals.blocked);
+        q.put("percent_blocked", totals.rate());
         q.put("unique_domains", Stats.uniqueDomains());
-        q.put("forwarded", Stats.forwarded());
-        q.put("cached", Stats.cached());
-        q.put("errors", Stats.errors());
+        q.put("forwarded", totals.forwarded);
+        q.put("cached", totals.cached);
+        q.put("errors", totals.errors);
         root.put("query_history", new JSONObject()
                 .put("queue_dropped_since_start", QueryDb.queueDrops())
                 .put("write_failed_since_start", QueryDb.writeFailures()));
@@ -337,8 +338,9 @@ final class WebServer {
         if (p.lastUpdate > 0) gravity.put("last_update_ms", p.lastUpdate);
 
         JSONObject clients = new JSONObject();
-        clients.put("active", Stats.clientCount());
-        clients.put("total", Stats.clientCount());
+        int clientCount = Stats.clientCount();
+        clients.put("active", clientCount);
+        clients.put("total", clientCount);
 
         JSONObject categories = new JSONObject();
         categories.put("ads", Blocklist.categoryCount("ads"));

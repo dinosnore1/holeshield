@@ -87,6 +87,10 @@ public class MainActivity extends Activity {
     private Screen screen = Screen.HOME;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newFixedThreadPool(2);
+    private boolean statsLoading;
+    private Stats.RollingTotals rollingTotals;
+    private List<Stats.Top> serverTopDomains;
+    private List<Stats.Top> serverTopClients;
 
     private FrameLayout root;
     private ScrollView scroll;
@@ -1033,7 +1037,7 @@ public class MainActivity extends Activity {
         TextView cap = Ui.text(this, label, isTv ? 15 : 11, Ui.DIM, true);
         cap.setLetterSpacing(0.12f);
         c.addView(cap);
-        TextView value = Ui.text(this, "0", isTv ? 30 : 26, accent, true);
+        TextView value = Ui.text(this, "—", isTv ? 30 : 26, accent, true);
         value.setSingleLine(true);
         c.addView(value, Ui.margins(Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT), 0, Ui.dp(this, isTv ? 10 : 7), 0, 0));
@@ -1067,9 +1071,39 @@ public class MainActivity extends Activity {
 
     private void updateLive() {
         updateStatusChip();
+        if (screen == Screen.HOME || screen == Screen.SERVER) refreshLiveStats();
         if (screen == Screen.HOME) updateHomeLive();
         if (screen == Screen.SERVER) updateServerLive();
         if (screen == Screen.LISTS) updateListsLive();
+    }
+
+    private void refreshLiveStats() {
+        if (statsLoading || io.isShutdown()) return;
+        statsLoading = true;
+        boolean includeRankings = screen == Screen.SERVER;
+        io.execute(() -> {
+            Stats.RollingTotals totals = Stats.rollingTotals();
+            List<Stats.Top> domains = includeRankings ? Stats.topDomains(true, 8) : null;
+            List<Stats.Top> clients = includeRankings ? Stats.topClients(8) : null;
+            handler.post(() -> {
+                statsLoading = false;
+                if (isDestroyed() || isFinishing()) return;
+                rollingTotals = totals;
+                if (includeRankings) {
+                    serverTopDomains = domains;
+                    serverTopClients = clients;
+                }
+                if (screen == Screen.HOME) updateHomeLive();
+                if (screen == Screen.SERVER) updateServerLive();
+            });
+        });
+    }
+
+    private void showRollingTotals(TextView queries, TextView blocked, TextView rate) {
+        if (rollingTotals == null) return;
+        if (queries != null) queries.setText(Ui.count(rollingTotals.queries));
+        if (blocked != null) blocked.setText(Ui.count(rollingTotals.blocked));
+        if (rate != null) rate.setText(Ui.percent(rollingTotals.rate()));
     }
 
     private void pausedChip(String label) {
@@ -1114,7 +1148,8 @@ public class MainActivity extends Activity {
             String label;
             if (running && prefs.blockingActive()) {
                 color = Ui.GREEN;
-                label = "● ACTIVE · " + Ui.count(Stats.blocked()) + " blocked · 30 days";
+                label = rollingTotals == null ? "● ACTIVE"
+                        : "● ACTIVE · " + Ui.count(rollingTotals.blocked) + " blocked · 30 days";
             } else if (running) {
                 color = Ui.AMBER;
                 label = "● PAUSED";
@@ -1176,9 +1211,7 @@ public class MainActivity extends Activity {
             }
         }
 
-        if (statQueries != null) statQueries.setText(Ui.count(Stats.queries()));
-        if (statBlocked != null) statBlocked.setText(Ui.count(Stats.blocked()));
-        if (statRate != null) statRate.setText(Ui.percent(Stats.rate()));
+        showRollingTotals(statQueries, statBlocked, statRate);
 
         if (netTitle != null) {
             if (!running) {
@@ -1447,13 +1480,11 @@ public class MainActivity extends Activity {
                     + "\nPort 53 on the LAN needs root; use " + prefs.lanDnsPort + " instead.");
         }
 
-        if (serverQ != null) serverQ.setText(Ui.count(Stats.queries()));
-        if (serverB != null) serverB.setText(Ui.count(Stats.blocked()));
-        if (serverPct != null) serverPct.setText(Ui.percent(Stats.rate()));
+        showRollingTotals(serverQ, serverB, serverPct);
         if (serverGravity != null) serverGravity.setText(Ui.compactCount(Blocklist.activeGravityDomains()));
 
-        if (serverTopBox != null) {
-            List<Stats.Top> tops = Stats.topDomains(true, 8);
+        if (serverTopBox != null && serverTopDomains != null) {
+            List<Stats.Top> tops = serverTopDomains;
             StringBuilder sig = new StringBuilder();
             for (Stats.Top t : tops) sig.append(t.key).append(t.count).append('|');
             if (!sig.toString().equals(serverTopSignature)
@@ -1483,8 +1514,8 @@ public class MainActivity extends Activity {
             }
         }
 
-        if (serverClientBox != null) {
-            List<Stats.Top> tops = Stats.topClients(8);
+        if (serverClientBox != null && serverTopClients != null) {
+            List<Stats.Top> tops = serverTopClients;
             StringBuilder sig = new StringBuilder();
             for (Stats.Top t : tops) sig.append(t.key).append(t.count).append('|');
             if (!sig.toString().equals(serverClientSignature)
@@ -2155,27 +2186,50 @@ public class MainActivity extends Activity {
 
     /** Query-log rows are built per page: building all 200 at once stalled navigation. */
     private static final int LOG_PAGE = 25;
+    private static final int LOG_MAX = 200;
     private int logPage = LOG_PAGE;
+    private boolean logClearing;
 
     private LinearLayout logScreen() {
         LinearLayout col = Ui.column(this);
         add(col, subHeader("Query log", "Newest first · 30 days of history stay on the device"), 0);
 
         LinearLayout actions = Ui.row(this);
-        TextView clear = Ui.button(this, "Clear log", false);
-        clear.setOnClickListener(v -> {
-            Stats.clearLog(this);
-            show(Screen.LOG);
-        });
-        actions.addView(clear);
+        int actionWidth = isTv ? ViewGroup.LayoutParams.WRAP_CONTENT : 0;
+        float actionWeight = isTv ? 0 : 1;
+        int actionGap = Ui.dp(this, 8);
         TextView export = Ui.button(this, "Export CSV", false);
         export.setOnClickListener(v -> shareLog());
-        actions.addView(export, Ui.margins(Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT), Ui.dp(this, 8), 0, 0, 0));
+        actions.addView(export, Ui.lp(actionWidth, ViewGroup.LayoutParams.WRAP_CONTENT, actionWeight));
+        TextView refresh = Ui.button(this, "Refresh", false);
+        refresh.setOnClickListener(v -> show(Screen.LOG));
+        actions.addView(refresh, Ui.margins(Ui.lp(actionWidth,
+                ViewGroup.LayoutParams.WRAP_CONTENT, actionWeight), actionGap, 0, 0, 0));
+        TextView clear = Ui.button(this, "Clear log", false);
+        clear.setEnabled(!logClearing);
+        clear.setOnClickListener(v -> confirmClearLog(clear));
+        actions.addView(clear, Ui.margins(Ui.lp(actionWidth,
+                ViewGroup.LayoutParams.WRAP_CONTENT, actionWeight), actionGap, 0, 0, 0));
         add(col, actions, isTv ? 8 : 6);
-        initialFocus = clear;
+        initialFocus = refresh;
 
-        List<Stats.Entry> entries = Stats.log(200);
+        LinearLayout results = Ui.column(this);
+        TextView loading = Ui.text(this, "Loading queries…", 14, Ui.DIM, false);
+        results.addView(loading);
+        add(col, results, isTv ? 20 : 14);
+        io.execute(() -> {
+            List<Stats.Entry> entries = Stats.log(LOG_MAX);
+            handler.post(() -> {
+                if (!isDestroyed() && screen == Screen.LOG && results.isAttachedToWindow()) {
+                    populateLog(results, entries);
+                }
+            });
+        });
+        return col;
+    }
+
+    private void populateLog(LinearLayout results, List<Stats.Entry> entries) {
+        results.removeAllViews();
         int shown = Math.min(logPage, entries.size());
         LinearLayout list = card(22);
         if (entries.isEmpty()) {
@@ -2257,24 +2311,48 @@ public class MainActivity extends Activity {
                 }
             }
         }
-        add(col, list, isTv ? 20 : 14);
+        add(results, list, 0);
 
         if (entries.size() > shown) {
             TextView more = Ui.button(this, "Show " + Math.min(LOG_PAGE, entries.size() - shown)
                     + " more", false);
-            more.setTag("log-more");
             more.setOnClickListener(v -> {
                 logPage += LOG_PAGE;
-                show(Screen.LOG);
+                int previousScroll = scroll.getScrollY();
+                populateLog(results, entries);
+                if (isTv) {
+                    LinearLayout expanded = (LinearLayout) results.getChildAt(0);
+                    View firstNewRow = expanded.getChildAt(shown);
+                    if (firstNewRow != null) firstNewRow.post(firstNewRow::requestFocus);
+                } else {
+                    scroll.post(() -> scroll.scrollTo(0, previousScroll));
+                }
             });
-            add(col, more, isTv ? 16 : 12);
+            add(results, more, isTv ? 16 : 12);
         }
 
         TextView note = Ui.text(this, "This screen shows recent queries. Browse older entries "
                 + "in the web dashboard’s Query log.",
                 isTv ? 12 : 11.5f, Ui.FAINT, false);
-        add(col, note, isTv ? 16 : 12);
-        return col;
+        add(results, note, isTv ? 16 : 12);
+    }
+
+    private void confirmClearLog(TextView button) {
+        if (logClearing) return;
+        Ui.builder(this).setTitle("Clear query log?")
+                .setMessage("This removes the retained queries and their counters from this device.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Clear log", (dialog, which) -> {
+                    logClearing = true;
+                    button.setEnabled(false);
+                    io.execute(() -> {
+                        Stats.clearLog(getApplicationContext());
+                        handler.post(() -> {
+                            logClearing = false;
+                            if (!isDestroyed() && screen == Screen.LOG) show(Screen.LOG);
+                        });
+                    });
+                }).show();
     }
 
     private void makeLogRowFocusable(View row) {
@@ -2289,40 +2367,51 @@ public class MainActivity extends Activity {
 
     private void showQueryActions(Stats.Entry e) {
         if (e == null || e.domain.isEmpty()) return;
-        String allowLabel = e.blocked ? "Allow " + e.domain : "Allow " + e.domain + " again";
         String[] items = {
-                allowLabel,
-                "Block " + e.domain,
-                "Allow *." + e.domain + " (subdomains)",
-                "Block *." + e.domain + " (subdomains)",
+                "Allow this domain",
+                "Block this domain",
+                "Allow subdomains",
+                "Block subdomains",
                 "Copy domain"
         };
-        Ui.builder(this)
-                .setTitle(e.domain)
-                .setMessage(e.status + " · " + e.category + " · "
-                        + DnsEngine.clientName(e.client))
-                .setItems(items, (d, which) -> {
-                    if (which == 0) {
-                        Blocklist.addRule(this, true, Blocklist.EXACT, e.domain);
-                    } else if (which == 1) {
-                        Blocklist.addRule(this, false, Blocklist.EXACT, e.domain);
-                    } else if (which == 2) {
-                        Blocklist.addRule(this, true, Blocklist.WILDCARD, e.domain);
-                    } else if (which == 3) {
-                        Blocklist.addRule(this, false, Blocklist.WILDCARD, e.domain);
-                    } else {
-                        copyText("Domain", e.domain);
-                        return;
-                    }
-                    prefs = Prefs.load(this);
-                    Ui.toast(this, which == 0 || which == 2 ? "Allowed" : "Blocked");
-                    show(Screen.LOG);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        LinearLayout content = Ui.column(this);
+        content.setPadding(Ui.dp(this, 24), 0, Ui.dp(this, 24), Ui.dp(this, 8));
+        String details = e.status + " · " + e.typeName() + " · " + DnsEngine.clientName(e.client);
+        if (!e.category.isEmpty()) details += " · " + e.category;
+        add(content, Ui.text(this, details, 13, Ui.DIM, false), 0);
+        android.app.AlertDialog dialog = Ui.builder(this).setTitle(e.domain)
+                .setView(content).setNegativeButton("Cancel", null).create();
+        for (int i = 0; i < items.length; i++) {
+            int action = i;
+            TextView button = Ui.button(this, items[i], false);
+            button.setOnClickListener(v -> {
+                dialog.dismiss();
+                if (action == 4) {
+                    copyText("Domain", e.domain);
+                    return;
+                }
+                boolean allow = action % 2 == 0;
+                Blocklist.addRule(this, allow, action < 2 ? Blocklist.EXACT : Blocklist.WILDCARD, e.domain);
+                prefs = Prefs.load(this);
+                Ui.toast(this, allow ? "Allowed" : "Blocked");
+                show(Screen.LOG);
+            });
+            add(content, button, 8);
+        }
+        dialog.show();
+        if (isTv) content.getChildAt(items.length).requestFocus();
     }
 
     private void shareLog() {
+        io.execute(() -> {
+            String csv = logCsv();
+            handler.post(() -> {
+                if (!isDestroyed() && !isFinishing() && screen == Screen.LOG) sendLogCsv(csv);
+            });
+        });
+    }
+
+    private String logCsv() {
         List<Stats.Entry> entries = Stats.log(2000);
         SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
         StringBuilder csv = new StringBuilder();
@@ -2339,10 +2428,14 @@ public class MainActivity extends Activity {
                     .append(csvCell(e.rule)).append(',')
                     .append(csvCell(e.category)).append('\n');
         }
+        return csv.toString();
+    }
+
+    private void sendLogCsv(String csv) {
         Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("text/csv");
         send.putExtra(Intent.EXTRA_SUBJECT, "Hole Shield query log");
-        send.putExtra(Intent.EXTRA_TEXT, csv.toString());
+        send.putExtra(Intent.EXTRA_TEXT, csv);
         try {
             startActivity(Intent.createChooser(send, "Export query log"));
         } catch (Exception e) {

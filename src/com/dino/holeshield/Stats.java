@@ -109,6 +109,23 @@ final class Stats {
         Top(String key, int count) { this.key = key; this.count = count; }
     }
 
+    static final class RollingTotals {
+        final long queries, blocked, cached, forwarded, errors, allowed;
+
+        RollingTotals(long[] values) {
+            queries = values[0];
+            blocked = values[1];
+            cached = values[2];
+            forwarded = values[3];
+            errors = values[4];
+            allowed = values[5];
+        }
+
+        double rate() {
+            return queries == 0 ? 0.0 : 100.0 * blocked / queries;
+        }
+    }
+
     private static final ArrayDeque<Blocked> recent = new ArrayDeque<>();
     private static long lastSave;
 
@@ -116,17 +133,19 @@ final class Stats {
 
     static synchronized void load(Context c) {
         SharedPreferences p = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
-        recent.clear();
         String saved = p.getString(RECENT_KEY, "");
-        if (saved != null && !saved.isEmpty()) {
-            for (String line : saved.split("\n")) {
-                int bar = line.indexOf('|');
-                if (bar <= 0 || bar + 1 >= line.length()) continue;
-                try {
-                    long at = Long.parseLong(line.substring(0, bar));
-                    recent.addLast(new Blocked(line.substring(bar + 1), at));
-                } catch (NumberFormatException ignored) { }
-                if (recent.size() >= RECENT_MAX) break;
+        synchronized (recent) {
+            recent.clear();
+            if (saved != null && !saved.isEmpty()) {
+                for (String line : saved.split("\n")) {
+                    int bar = line.indexOf('|');
+                    if (bar <= 0 || bar + 1 >= line.length()) continue;
+                    try {
+                        long at = Long.parseLong(line.substring(0, bar));
+                        recent.addLast(new Blocked(line.substring(bar + 1), at));
+                    } catch (NumberFormatException ignored) { }
+                    if (recent.size() >= RECENT_MAX) break;
+                }
             }
         }
         QueryDb.open(c);
@@ -199,8 +218,8 @@ final class Stats {
     private static synchronized long[] window() {
         long now = System.currentTimeMillis();
         if (windowTotals == null || now - windowAt > TOTAL_TTL) {
-            windowTotals = QueryDb.totals(now - RETENTION_MS);
-            windowAt = now;
+            windowTotals = QueryDb.rollingTotals(now - RETENTION_MS);
+            windowAt = System.currentTimeMillis();
         }
         return windowTotals;
     }
@@ -209,28 +228,22 @@ final class Stats {
         long now = System.currentTimeMillis();
         if (dayTotals == null || now - dayAt > TOTAL_TTL) {
             dayTotals = QueryDb.totals(QueryDb.startOfDay(now));
-            dayAt = now;
+            dayAt = System.currentTimeMillis();
         }
         return dayTotals;
     }
 
     static long queries() { return window()[0]; }
+    static RollingTotals rollingTotals() { return new RollingTotals(window()); }
     static long blocked() { return window()[1]; }
     static long cached() { return window()[2]; }
     static long forwarded() { return window()[3]; }
-    static long errors() { return window()[4]; }
-    static long allowed() { return window()[5]; }
 
     static synchronized long todayQueries() { return todayTotals()[0]; }
     static synchronized long todayBlocked() { return todayTotals()[1]; }
 
     static synchronized double todayRate() {
         long[] t = todayTotals();
-        return t[0] == 0 ? 0.0 : (100.0 * t[1] / t[0]);
-    }
-
-    static double rate() {
-        long[] t = window();
         return t[0] == 0 ? 0.0 : (100.0 * t[1] / t[0]);
     }
 
@@ -246,7 +259,7 @@ final class Stats {
                         "client", System.currentTimeMillis() - RETENTION_MS)))).get(0).count;
     }
 
-    static synchronized List<Blocked> recent() {
+    static List<Blocked> recent() {
         synchronized (recent) {
             return new ArrayList<>(recent);
         }
@@ -275,7 +288,7 @@ final class Stats {
         }
         List<T> value = load.get();
         cached.put(key, value);
-        cachedAt.put(key, now);
+        cachedAt.put(key, System.currentTimeMillis());
         return value;
     }
 
@@ -413,7 +426,9 @@ final class Stats {
     static synchronized void clearLog(Context c) {
         if (c != null) QueryDb.open(c);
         QueryDb.deleteAll();
-        recent.clear();
+        synchronized (recent) {
+            recent.clear();
+        }
         invalidate();
         save(c);
     }
@@ -421,7 +436,9 @@ final class Stats {
     static synchronized void reset(Context c) {
         if (c != null) QueryDb.open(c);
         QueryDb.deleteAll();
-        recent.clear();
+        synchronized (recent) {
+            recent.clear();
+        }
         invalidate();
         save(c);
     }
