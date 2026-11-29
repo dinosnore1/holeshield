@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $Root = Resolve-Path "$PSScriptRoot\..\.."
 & "$PSScriptRoot\build.ps1"
-$ClassPath = Join-Path $Root "desktop\build\classes"
+$ClassPath = Join-Path $Root "desktop\build\holeshield-desktop.jar"
 $JavaArgs = @(
   "-Djava.awt.headless=true",
   "-cp", $ClassPath,

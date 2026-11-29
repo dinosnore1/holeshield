@@ -14,7 +14,8 @@ the same allow/deny rules and the same web dashboard.
 - CNAME target inspection.
 - Query log, live/24h/week/month charts, top domains, clients and query types.
 - Embedded web dashboard with optional username/password login.
-- Native Swing control panel with System, Dark and Light themes.
+- Compose Query Log in local and Companion modes, inside the desktop control panel
+  with System, Dark and Light themes.
 - Tray / menu-bar controls, pause timers and launch-at-login.
 - Companion mode that logs in to a Hole Shield system already running on the LAN.
 - Native installers that bundle a Java runtime.
@@ -113,6 +114,10 @@ router-wide setup.
 
 ## Build, test and package
 
+The build uses JDK 17 and the repository's Gradle wrapper. When launching the
+unpackaged `desktop/build/holeshield-desktop.jar`, keep its sibling `lib/`
+directory in place. Installers bundle both the Java and Compose runtimes.
+
 ```bash
 ./desktop/tools/test.sh       # headless core checks
 ./desktop/tools/package.sh    # app image + installers for this OS
@@ -169,7 +174,8 @@ count on restart. Set `HOLESH_DESKTOP_HOME` to override the data directory.
 | `Upstream.java` | DoH and plain DNS with TTL cache |
 | `StatsStore.java` | Query log, counters and chart history |
 | `WebDashboard.java` | Dashboard and compatible JSON API |
-| `ControlPanel.java` | Native Swing UI |
+| `ControlPanel.java` | Swing shell and desktop Query Log data/actions |
+| `DesktopQueryLogPanel.kt` | Embeds the Compose Query Log in the main window |
 | `TrayController.java` | Tray / menu-bar controls |
 | `Theme.java`, `Widgets.java`, `Icons.java` | UI kit |
 | `SystemIntegration.java` | Autostart, DNS commands, elevation |

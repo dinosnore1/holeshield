@@ -16,28 +16,4 @@ else
   JDK="$(dirname "$(dirname "$(command -v javac)")")"
 fi
 
-OUT="$ROOT/desktop/build"
-rm -rf "$OUT/classes" "$OUT/holeshield-desktop.jar" "$OUT/sources.txt"
-mkdir -p "$OUT/classes"
-
-SHARED=(
-  "src/com/dino/holeshield/DnsPacket.java"
-  "src/com/dino/holeshield/Gravity.java"
-  "src/com/dino/holeshield/HostsParser.java"
-  "src/com/dino/holeshield/Blocklists.java"
-  "src/com/dino/holeshield/WebAuth.java"
-  "src/com/dino/holeshield/Retention.java"
-  "src/com/dino/holeshield/AccentPalette.java"
-  "src/com/dino/holeshield/ListFetchProgress.java"
-  "src/com/dino/holeshield/ReverseLogReader.java"
-)
-find desktop/src -name '*.java' | sort > "$OUT/sources.txt"
-for f in "${SHARED[@]}"; do echo "$f" >> "$OUT/sources.txt"; done
-
-"$JDK/bin/javac" --release 17 -encoding UTF-8 -d "$OUT/classes" @"$OUT/sources.txt"
-cp desktop/resources/* "$OUT/classes/"
-cp assets/dashboard.html "$OUT/classes/dashboard.html"
-"$JDK/bin/jar" --create --file "$OUT/holeshield-desktop.jar" \
-  --main-class com.dino.holeshield.DesktopApp -C "$OUT/classes" .
-
-echo "built: $OUT/holeshield-desktop.jar"
+JAVA_HOME="$JDK" ./compose-prototype/gradlew -p desktop jar

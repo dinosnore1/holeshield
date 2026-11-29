@@ -16,7 +16,7 @@ internal enum class QueryFilter(val label: String, val blocked: Boolean?) {
     All("All", null), Blocked("Blocked", true), NonBlocked("Not blocked", false)
 }
 
-internal data class QueryRow(
+data class QueryRow(
     val domain: String,
     val epochMillis: Long,
     val client: String,

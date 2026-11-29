@@ -1,5 +1,8 @@
 package com.dino.holeshield;
 
+import com.dino.holeshield.prototype.DesktopQueryLogPanel;
+import com.dino.holeshield.prototype.QueryRow;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -132,7 +135,7 @@ final class ControlPanel extends JFrame {
         setLocationRelativeTo(null);
         setIconImage(Icons.image("shield-fill", 64, Theme.get().accent));
         styleWindowChrome();
-        addWindowListener(new WindowAdapter() {
+        WindowAdapter windowEvents = new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
                 if (prefs.getBool("closeToTray", true)
@@ -142,7 +145,14 @@ final class ControlPanel extends JFrame {
                     app.shutdown();
                 }
             }
-        });
+            @Override
+            public void windowStateChanged(WindowEvent e) {
+                Page page = pages.get("Query log");
+                if (page instanceof ComposeQueriesPage) page.refresh();
+            }
+        };
+        addWindowListener(windowEvents);
+        addWindowStateListener(windowEvents);
         build();
         app.updater().setListener(() -> SwingUtilities.invokeLater(this::onUpdateChanged));
         refreshAll();
@@ -242,7 +252,7 @@ final class ControlPanel extends JFrame {
         if (app.isCompanion()) {
             switch (name) {
                 case "Companion": return new CompanionPage();
-                case "Query log": return new CompanionQueriesPage();
+                case "Query log": return new ComposeQueriesPage(true);
                 case "Blocklists": return new CompanionListsPage();
                 case "Rules": return new CompanionRulesPage();
                 case "Settings": return new SettingsPage();
@@ -253,7 +263,7 @@ final class ControlPanel extends JFrame {
         switch (name) {
             case "Companion": return new CompanionPage();
             case "Overview": return new OverviewPage();
-            case "Query log": return new QueriesPage();
+            case "Query log": return new ComposeQueriesPage(false);
             case "Blocklists": return new ListsPage();
             case "Rules": return new RulesPage();
             case "Settings": return new SettingsPage();
@@ -296,7 +306,7 @@ final class ControlPanel extends JFrame {
         SwingUtilities.invokeLater(() -> {
             if (generation != warmGeneration) return;
             String name = queue.remove(0);
-            if (!pages.containsKey(name)) ensurePage(name);
+            if (!"Query log".equals(name) && !pages.containsKey(name)) ensurePage(name);
             warmNext(queue, generation);
         });
     }
@@ -526,6 +536,12 @@ final class ControlPanel extends JFrame {
         }
     }
 
+    void refreshCurrentPageNow() {
+        refreshAll();
+        Page page = pages.get(currentPage);
+        if (page instanceof ComposeQueriesPage) ((ComposeQueriesPage) page).panel.refreshNow();
+    }
+
     void setStatus(String text) {
         if (footerLeft != null) footerLeft.setText(text == null ? "" : text);
     }
@@ -586,6 +602,131 @@ final class ControlPanel extends JFrame {
     private abstract static class Page {
         abstract JScrollPane scroll();
         abstract void refresh();
+    }
+
+    private final class ComposeQueriesPage extends Page {
+        private final DesktopQueryLogPanel panel = new DesktopQueryLogPanel();
+        private final JScrollPane scroll = new JScrollPane(panel,
+                JScrollPane.VERTICAL_SCROLLBAR_NEVER, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        private final boolean remote;
+        private CompanionClient displayedClient;
+        private boolean initialized;
+        private Theme displayedTheme;
+
+        ComposeQueriesPage(boolean remote) {
+            this.remote = remote;
+            scroll.setBorder(null);
+            refresh();
+        }
+
+        @Override JScrollPane scroll() { return scroll; }
+
+        @Override void refresh() {
+            panel.setRefreshEnabled((getExtendedState() & JFrame.ICONIFIED) == 0);
+            Theme theme = Theme.get();
+            if (theme != displayedTheme) {
+                displayedTheme = theme;
+                panel.setPalette(theme.dark, theme.bg.getRGB(), theme.card.getRGB(),
+                        theme.cardHover.getRGB(), theme.text.getRGB(), theme.muted.getRGB(),
+                        theme.accent.getRGB(), theme.onAccent.getRGB(), theme.border.getRGB(),
+                        theme.danger.getRGB(), theme.warn.getRGB());
+            }
+            CompanionClient client = remote ? app.companion() : null;
+            if (initialized && displayedClient == client) return;
+            initialized = true;
+            displayedClient = client;
+            StatsStore store = stats;
+            panel.setData(new DesktopQueryLogPanel.Data() {
+                @Override
+                public List<QueryRow> page(int offset, int length, int mode, String search) {
+                    if (!remote) return localQueryRows(store, offset, length, mode, search);
+                    if (!connected(client)) throw new IllegalStateException("Waiting for the remote resolver…");
+                    try {
+                        return client.queries(offset, length, mode, search).stream()
+                                .map(row -> new QueryRow(row.domain, row.at,
+                                        row.clientName.isEmpty() ? row.client : row.clientName,
+                                        row.client, row.type, row.status, row.blocked, row.upstream,
+                                        row.category, row.ms, row.rule, ""))
+                                .toList();
+                    } catch (Exception e) {
+                        throw new IllegalStateException(e.getMessage(), e);
+                    }
+                }
+
+                @Override
+                public void export(int mode, String search) {
+                    SwingUtilities.invokeLater(() -> exportQueries(client, mode, search));
+                }
+
+                @Override
+                public void copy(String domain) {
+                    SystemIntegration.copy(domain);
+                    setStatus("Copied " + domain);
+                }
+
+                @Override
+                public void rule(String domain, boolean allow) {
+                    if (remote) {
+                        if (connected(client)) app.companionAddRule(allow, "exact", domain);
+                    } else {
+                        filter.addRule(allow, FilterEngine.EXACT, domain);
+                        setStatus((allow ? "Allowed " : "Blocked ") + domain);
+                    }
+                }
+            }, remote ? "Remote resolver · 30 days of history" : "This device · 30 days of history",
+                    remote ? "Export" : "Export CSV");
+        }
+
+        private boolean connected(CompanionClient client) {
+            return client != null && client == app.companion() && app.companionConnected();
+        }
+
+        private List<QueryRow> localQueryRows(StatsStore store, int offset, int length, int mode, String search) {
+            if (store == null) return List.of();
+            String needle = search.toLowerCase(Locale.US);
+            return store.logPage(offset, length, entry ->
+                    (mode != 1 || entry.blocked) && (mode != 2 || !entry.blocked)
+                            && (needle.isEmpty()
+                            || entry.domain.toLowerCase(Locale.US).contains(needle)
+                            || entry.client.toLowerCase(Locale.US).contains(needle)
+                            || DnsService.clientName(entry.client).toLowerCase(Locale.US).contains(needle)))
+                    .stream().map(entry -> new QueryRow(entry.domain, entry.at,
+                            DnsService.clientName(entry.client), entry.client, entry.typeName(),
+                            entry.status, entry.blocked, entry.upstream, entry.category,
+                            (double) entry.ms, entry.rule, DnsPacket.rcodeName(entry.rcode)))
+                    .toList();
+        }
+
+        private void exportQueries(CompanionClient client, int mode, String search) {
+            if (remote && !connected(client)) return;
+            boolean json = false;
+            if (remote) {
+                int format = JOptionPane.showOptionDialog(ControlPanel.this,
+                        "Export filtered queries as:", "Export queries", JOptionPane.DEFAULT_OPTION,
+                        JOptionPane.PLAIN_MESSAGE, null, new String[]{"CSV", "JSON"}, "CSV");
+                if (format < 0) return;
+                json = format == 1;
+            }
+            JFileChooser chooser = new JFileChooser();
+            chooser.setSelectedFile(new File(remote
+                    ? "holeshield-remote-queries." + (json ? "json" : "csv")
+                    : "holeshield-queries.csv"));
+            if (chooser.showSaveDialog(ControlPanel.this) != JFileChooser.APPROVE_OPTION) return;
+            File file = chooser.getSelectedFile();
+            boolean exportJson = json;
+            StatsStore store = stats;
+            app.inBackground(() -> {
+                try {
+                    String data = remote ? client.exportQueries(exportJson, mode, search)
+                            : store.exportCsv(mode, search);
+                    Files.writeString(file.toPath(), data);
+                    SwingUtilities.invokeLater(() -> setStatus("Exported " + file.getName()));
+                } catch (Exception e) {
+                    SwingUtilities.invokeLater(() -> SystemIntegration.showError(ControlPanel.this,
+                            "Could not export queries: " + e.getMessage()));
+                }
+            }, null);
+        }
     }
 
     private static final class VerticalPanel extends JPanel implements Scrollable {
@@ -2980,8 +3121,10 @@ final class ControlPanel extends JFrame {
         void refresh() {
             rebuild(allowList, filter.rules(true), true);
             rebuild(blockList, filter.rules(false), false);
-            allowCount.setText(filter.rules(true).size() + " rules");
-            blockCount.setText(filter.rules(false).size() + " rules");
+            int allowed = filter.rules(true).size();
+            int blocked = filter.rules(false).size();
+            allowCount.setText(allowed + (allowed == 1 ? " rule" : " rules"));
+            blockCount.setText(blocked + (blocked == 1 ? " rule" : " rules"));
         }
 
         private void rebuild(JPanel panel, List<FilterEngine.Rule> rules, boolean allow) {

@@ -35,6 +35,7 @@ $Stage = Join-Path $Out "stage"
 Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $Stage | Out-Null
 Copy-Item "$Out\holeshield-desktop.jar" $Stage -Force
+Copy-Item "$Out\lib" $Stage -Recurse -Force
 
 $Name = "Hole Shield"
 $Version = "2.3.6"
@@ -48,7 +49,7 @@ $Base = @(
   "--vendor", "Dino",
   "--description", "Local DNS filtering for Windows, Linux and macOS",
   "--java-options", "-Xmx256m",
-  "--add-modules", "java.base,java.desktop,java.net.http,jdk.httpserver,java.logging,jdk.crypto.ec",
+  "--add-modules", "java.base,java.desktop,java.net.http,jdk.httpserver,java.logging,jdk.crypto.ec,jdk.unsupported",
   "--icon", "$Icons\icon.ico"
 )
 & "$Jdk\bin\jpackage.exe" --type app-image @Base

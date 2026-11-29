@@ -53,6 +53,7 @@ STAGE="$BUILD/stage"
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
 cp "$BUILD/holeshield-desktop.jar" "$STAGE/"
+cp -R "$BUILD/lib" "$STAGE/"
 
 BASE=(
   --name "$NAME"
@@ -64,7 +65,7 @@ BASE=(
   --vendor "Dino"
   --description "Local DNS filtering for Windows, Linux and macOS"
   --java-options "-Xmx256m"
-  --add-modules java.base,java.desktop,java.net.http,jdk.httpserver,java.logging,jdk.crypto.ec
+  --add-modules java.base,java.desktop,java.net.http,jdk.httpserver,java.logging,jdk.crypto.ec,jdk.unsupported
 )
 if [ -n "$ICON" ]; then BASE+=(--icon "$ICON"); fi
 

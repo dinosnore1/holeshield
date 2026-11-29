@@ -89,7 +89,7 @@ final class AppMenu {
         }
         menu.addSeparator();
         menu.add(item("Refresh now", KeyEvent.VK_R, () -> {
-            panel.refreshAll();
+            panel.refreshCurrentPageNow();
             app.setStatus("Refreshed.");
         }));
         return menu;

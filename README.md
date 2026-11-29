@@ -18,7 +18,7 @@ The current source build is **2.3.6**.
 
 - **Package:** `com.dino.holeshield`
 - **Version:** 2.3.6 (`versionCode 14`)
-- **Desktop:** Java 17 Swing app with a bundled-runtime installer for Windows,
+- **Desktop:** Java 17 app with a Compose Query Log and installers for Windows,
   Linux and macOS (see `desktop/README.md`)
 - **Launcher label:** **Hole Shield** on phones, **Hole Shield TV** on televisions
 - **Minimum Android:** 8.0 (API 26)
@@ -28,7 +28,7 @@ The current source build is **2.3.6**.
 
 The `desktop/` directory contains a native Windows/Linux/macOS build with the
 same gravity format, rules, query log and web dashboard as the Android app. It
-runs local UDP/TCP DNS, supports DoH or plain upstreams, has a Swing control
+runs local UDP/TCP DNS, supports DoH or plain upstreams, has a desktop control
 panel and tray controls, and ships as native installers for Windows, Linux and macOS.
 Companion mode lets the desktop app log in to a Hole Shield system that is
 already running on the LAN instead of starting a local resolver.
@@ -47,7 +47,7 @@ platform packaging notes. The GitHub Actions workflow
 `.github/workflows/desktop.yml` builds all three platforms.
 
 The [Compose Query Log prototype](compose-prototype/README.md) is a separate
-UI experiment for desktop and Android. It does not change the production builds.
+desktop and Android app. The main desktop app reuses its Query Log UI.
 
 ## What it does
 

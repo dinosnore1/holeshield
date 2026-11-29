@@ -10,5 +10,5 @@ elif [ -x /opt/homebrew/opt/openjdk@17/bin/java ]; then
 else
   JAVA=java
 fi
-"$JAVA" -Djava.awt.headless=true -cp desktop/build/classes \
+"$JAVA" -Djava.awt.headless=true -cp desktop/build/holeshield-desktop.jar \
   com.dino.holeshield.DesktopTest

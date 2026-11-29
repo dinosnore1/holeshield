@@ -49,9 +49,17 @@ internal fun QueryLog(
     now: () -> Long,
     timeLabel: (Long) -> String,
     connect: suspend (String, String, String) -> QuerySource,
+    embeddedSource: QuerySource? = null,
+    embeddedLabel: String = "",
+    palette: androidx.compose.material3.ColorScheme? = null,
+    export: ((Int, String) -> Unit)? = null,
+    exportLabel: String = "Export",
+    rowActions: @Composable (QueryRow) -> Unit = {},
+    refreshRequest: Int = 0,
+    warningColor: Color = Amber,
 ) {
-    val demo = remember { SampleSource(now()) }
-    var source by remember { mutableStateOf<QuerySource>(demo) }
+    val demo = remember { if (embeddedSource == null) SampleSource(now()) else null }
+    var source by remember(embeddedSource) { mutableStateOf(embeddedSource ?: checkNotNull(demo)) }
     var sourceName by remember { mutableStateOf("Sample data") }
     var address by remember { mutableStateOf(initialServer) }
     var serverPanel by remember { mutableStateOf(false) }
@@ -81,7 +89,7 @@ internal fun QueryLog(
         offset = 0
     }
 
-    LaunchedEffect(source, search, filter, offset, refresh) {
+    LaunchedEffect(source, search, filter, offset, refresh, refreshRequest) {
         loading = true
         error = ""
         rows = emptyList()
@@ -112,35 +120,54 @@ internal fun QueryLog(
         }
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(
+    val colors = palette ?: darkColorScheme(
         primary = Violet, onPrimary = Color(0xff23183d), secondary = Violet,
         secondaryContainer = Color(0xff35275c), onSecondaryContainer = Ink,
         surface = Panel, onSurface = Ink, onSurfaceVariant = Muted, outline = Border,
         background = Charcoal, onBackground = Ink, error = Coral,
-    )) {
-        Surface(modifier = Modifier.fillMaxSize(), color = Charcoal) {
+    )
+    MaterialTheme(colorScheme = colors) {
+        val Violet = colors.primary
+        val Muted = colors.onSurfaceVariant
+        val Border = colors.outline
+        val Panel = colors.surface
+        val Coral = colors.error
+        Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
             BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
-                val wide = maxWidth >= 820.dp && !television
-                val pad = if (television) 32.dp else if (wide) 28.dp else 14.dp
+                val wide = maxWidth >= (if (embeddedSource == null) 820 else 690).dp && !television
+                val pad = when {
+                    television -> 32.dp
+                    embeddedSource != null -> 24.dp
+                    wide -> 28.dp
+                    else -> 14.dp
+                }
                 Column(
-                    Modifier.fillMaxSize().padding(horizontal = pad, vertical = if (television) 22.dp else 12.dp),
+                    Modifier.fillMaxSize().padding(horizontal = pad,
+                        vertical = if (television) 22.dp else if (embeddedSource != null) 20.dp else 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("HOLE SHIELD / PROTOTYPE", color = Violet, letterSpacing = 1.5.sp,
-                                style = MaterialTheme.typography.labelSmall)
+                            if (embeddedSource == null) Text("HOLE SHIELD / PROTOTYPE",
+                                color = Violet, letterSpacing = 1.5.sp, style = MaterialTheme.typography.labelSmall)
                             Text("Query log", fontWeight = FontWeight.Bold,
-                                style = if (wide || television) MaterialTheme.typography.headlineLarge
-                                else MaterialTheme.typography.headlineSmall)
+                                style = if (embeddedSource == null && (wide || television))
+                                    MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineSmall)
+                            if (embeddedSource != null) Text(embeddedLabel, color = Muted,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        FocusButton("Server", modifier = Modifier.focusRequester(serverFocus)) {
-                            connectionError = ""
-                            serverPanel = true
+                        if (embeddedSource == null) {
+                            FocusButton("Server", modifier = Modifier.focusRequester(serverFocus)) {
+                                connectionError = ""
+                                serverPanel = true
+                            }
                         }
+                        if (export != null) FocusButton(exportLabel) { export(filter.ordinal, search.trim()) }
                     }
-                    Text(sourceName, color = Muted, style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (embeddedSource == null) Text(sourceName, color = Muted,
+                        style = MaterialTheme.typography.bodySmall, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
                     Surface(shape = Rounded, border = BorderStroke(1.dp, Border), color = Panel) {
                         Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             OutlinedTextField(
@@ -187,7 +214,9 @@ internal fun QueryLog(
                                 state = listing,
                             ) {
                                 items(rows.size) { index ->
-                                    QueryItem(rows[index], wide, television, timeLabel) { selected = rows[index] }
+                                    QueryItem(rows[index], wide, television, timeLabel, warningColor) {
+                                        selected = rows[index]
+                                    }
                                     HorizontalDivider(color = Border.copy(alpha = .65f))
                                 }
                             }
@@ -203,6 +232,7 @@ internal fun QueryLog(
                             loading -> "Loading…"
                             error.isNotEmpty() -> error
                             rows.isEmpty() -> "0 matches"
+                            offset == 0 && rows.size == 1 -> "1 query"
                             else -> "${offset + 1}–${offset + rows.size}"
                         }, color = if (error.isEmpty()) Muted else Coral, maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -217,7 +247,7 @@ internal fun QueryLog(
                 }
             }
 
-            if (serverPanel) {
+            if (serverPanel && demo != null) {
                 var username by remember { mutableStateOf("") }
                 var password by remember { mutableStateOf("") }
                 AlertDialog(
@@ -281,6 +311,7 @@ internal fun QueryLog(
                             Text("Category: ${row.category.ifBlank { "—" }}")
                             Text("Latency: ${row.latencyMs?.let { "${kotlin.math.round(it * 10) / 10} ms" } ?: "—"}")
                             Text("Rule: ${row.rule.ifBlank { "—" }}")
+                            rowActions(row)
                         }
                     },
                     confirmButton = { FocusButton("Close") { selected = null } },
@@ -299,21 +330,25 @@ private fun FocusButton(
     click: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
     OutlinedButton(
         onClick = click, enabled = enabled,
         modifier = modifier.onFocusChanged { focused = it.isFocused },
         colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = if (selected || focused) Violet else Ink,
-            containerColor = if (selected) Color(0xff35275c) else Color.Transparent,
+            contentColor = if (selected || focused) colors.primary else colors.onSurface,
+            containerColor = if (selected) colors.primary.copy(alpha = .12f) else Color.Transparent,
         ),
-        border = BorderStroke(if (focused) 2.dp else 1.dp, if (focused || selected) Violet else Border),
+        border = BorderStroke(if (focused) 2.dp else 1.dp,
+            if (focused || selected) colors.primary else colors.outline),
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
     ) { Text(label, maxLines = 1) }
 }
 
 @Composable
 private fun TableHeader() {
-    Row(Modifier.fillMaxWidth().background(Charcoal).padding(horizontal = 14.dp, vertical = 9.dp)) {
+    val Muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
+        .padding(horizontal = 14.dp, vertical = 9.dp)) {
         Text("DOMAIN", Modifier.weight(3f), color = Muted, style = MaterialTheme.typography.labelSmall)
         Text("CLIENT", Modifier.weight(1.5f), color = Muted, style = MaterialTheme.typography.labelSmall)
         Text("STATUS", Modifier.weight(1.4f), color = Muted, style = MaterialTheme.typography.labelSmall)
@@ -323,16 +358,22 @@ private fun TableHeader() {
 }
 
 @Composable
-private fun QueryItem(row: QueryRow, wide: Boolean, television: Boolean, time: (Long) -> String, open: () -> Unit) {
+private fun QueryItem(
+    row: QueryRow, wide: Boolean, television: Boolean, time: (Long) -> String,
+    warningColor: Color, open: () -> Unit,
+) {
     var focused by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val Muted = colors.onSurfaceVariant
     Surface(
         onClick = open, modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-        color = if (focused) Color(0xff302740) else Panel,
-        border = if (focused) BorderStroke(2.dp, Violet) else null,
+        color = if (focused) colors.surfaceVariant else colors.surface,
+        border = if (focused) BorderStroke(2.dp, colors.primary) else null,
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = if (television) 62.dp else 48.dp)
             .padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            val statusColor = if (row.blocked) Coral else if (row.status == "ERROR") Amber else Violet
+            val statusColor = if (row.blocked) colors.error
+                else if (row.status == "ERROR") warningColor else colors.primary
             Column(Modifier.weight(3f)) {
                 Text(row.domain, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
