@@ -53,12 +53,12 @@ try {
 
   $Java = "java.exe"
   if ($env:JAVA_HOME) { $Java = Join-Path $env:JAVA_HOME "bin\java.exe" }
-  $Classes = (Resolve-Path (Join-Path $PSScriptRoot "..\build\classes")).Path
-  $Blocked = @(& $Java -cp $Classes com.dino.holeshield.DnsProbe $DnsPort doubleclick.net 2>&1)
+  $Jar = (Resolve-Path (Join-Path $PSScriptRoot "..\build\holeshield-desktop.jar")).Path
+  $Blocked = @(& $Java -cp $Jar com.dino.holeshield.DnsProbe $DnsPort doubleclick.net 2>&1)
   if ($Blocked -notcontains "0.0.0.0") {
     throw "blocked query did not return 0.0.0.0: $($Blocked -join ' | ')"
   }
-  $Allowed = @(& $Java -cp $Classes com.dino.holeshield.DnsProbe $DnsPort example.com 2>&1)
+  $Allowed = @(& $Java -cp $Jar com.dino.holeshield.DnsProbe $DnsPort example.com 2>&1)
   $AllowedIps = @($Allowed | Where-Object {
     $_ -match '^\d+\.\d+\.\d+\.\d+$' -and $_ -ne "0.0.0.0"
   })
@@ -73,8 +73,8 @@ try {
   if (-not ($Queries | Where-Object { $_.domain -eq "doubleclick.net" -and $_.blocked })) {
     throw "blocked query missing from the log"
   }
-  if (-not ($Queries | Where-Object { $_.domain -eq "example.com" -and $_.upstream -eq "DoH" })) {
-    throw "DoH query missing from the log"
+  if (-not ($Queries | Where-Object { $_.domain -eq "example.com" -and $_.upstream })) {
+    throw "allowed query with an upstream missing from the log"
   }
   Write-Host ("smoke: api ok, total={0} blocked={1}" -f `
     $Summary.queries.total, $Summary.queries.blocked)

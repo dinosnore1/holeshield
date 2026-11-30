@@ -8,7 +8,8 @@ $Dest = Join-Path $Out "dist"
 $Icons = Join-Path $Out "icons"
 Remove-Item -Recurse -Force $Dest, $Icons -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $Dest, $Icons | Out-Null
-& "$Jdk\bin\java.exe" -cp "$Out\classes" com.dino.holeshield.IconGenerator "$Icons\icon.png" | Out-Null
+& "$Jdk\bin\java.exe" -cp "$Out\holeshield-desktop.jar" com.dino.holeshield.IconGenerator "$Icons\icon.png" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Icon generation failed ($LASTEXITCODE)." }
 
 # Write a 256x256 PNG-backed ICO for the Windows installers.
 Add-Type -AssemblyName System.Drawing

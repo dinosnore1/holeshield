@@ -24,7 +24,7 @@ ICONS="$BUILD/icons"
 rm -rf "$DEST" "$ICONS"
 mkdir -p "$DEST" "$ICONS"
 
-"$JDK/bin/java" -cp "$BUILD/classes" com.dino.holeshield.IconGenerator \
+"$JDK/bin/java" -cp "$BUILD/holeshield-desktop.jar" com.dino.holeshield.IconGenerator \
   "$ICONS/icon.png" >/dev/null
 
 OS="$(uname -s)"

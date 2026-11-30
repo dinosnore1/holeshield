@@ -8,6 +8,8 @@ import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.text.SimpleDateFormat;
@@ -775,12 +777,18 @@ final class StatsStore {
             }
             synchronized (this) {
                 if (expired && !key.equals(logWriterDay) && file.length() == length) {
-                    Files.move(tmp, file.toPath(), StandardCopyOption.ATOMIC_MOVE,
-                            StandardCopyOption.REPLACE_EXISTING);
+                    try {
+                        Files.move(tmp, file.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                                StandardCopyOption.REPLACE_EXISTING);
+                    } catch (AtomicMoveNotSupportedException | FileAlreadyExistsException e) {
+                        // Some providers, including Windows, cannot atomically move over a file.
+                        Files.move(tmp, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    }
                 }
             }
         } catch (java.io.IOException e) {
-            System.err.println("Hole Shield: could not trim query partition " + file.getName());
+            System.err.println("Hole Shield: could not trim query partition " + file.getName()
+                    + ": " + e.getMessage());
         } finally {
             if (tmp != null) tmp.toFile().delete();
         }
