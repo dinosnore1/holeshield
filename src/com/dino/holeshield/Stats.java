@@ -36,11 +36,19 @@ final class Stats {
     private static final int HOURLY_MAX = HISTORY_MAX * 24;
 
     private static final long TOTAL_TTL = 1000L;
-    private static final long CHART_TTL = 2000L;
-    private static final long TOP_TTL = 10000L;
+    /**
+     * The rolling 30-day totals need a full table scan, which is slow on TV
+     * hardware. Keep them for a poll interval instead of rescanning on every
+     * dashboard request.
+     */
+    private static final long WINDOW_TTL = 15000L;
+    private static final long CHART_TTL = 15000L;
+    private static final long TOP_TTL = 30000L;
 
     private static long[] windowTotals;
     private static long windowAt;
+    private static long windowGen;
+    private static boolean windowRefreshing;
     private static long[] dayTotals;
     private static long dayAt;
     private static final Map<String, Object> cached = new HashMap<>();
@@ -168,6 +176,8 @@ final class Stats {
     }
 
     private static void invalidate() {
+        windowGen++;
+        windowRefreshing = false;
         windowTotals = null;
         dayTotals = null;
         cached.clear();
@@ -215,13 +225,41 @@ final class Stats {
                 "local", 0, 0L, "", wasBlocked, false));
     }
 
+    /**
+     * Rolling totals are served from the last scan while a new one runs in the
+     * background, so a dashboard refresh never waits on a full table scan.
+     */
     private static synchronized long[] window() {
         long now = System.currentTimeMillis();
-        if (windowTotals == null || now - windowAt > TOTAL_TTL) {
+        if (windowTotals == null) {
             windowTotals = QueryDb.rollingTotals(now - RETENTION_MS);
             windowAt = System.currentTimeMillis();
+            return windowTotals;
+        }
+        if (now - windowAt > WINDOW_TTL && !windowRefreshing) {
+            refreshWindow(++windowGen);
         }
         return windowTotals;
+    }
+
+    private static void refreshWindow(long gen) {
+        windowRefreshing = true;
+        Thread worker = new Thread(() -> {
+            long[] fresh = null;
+            try {
+                fresh = QueryDb.rollingTotals(System.currentTimeMillis() - RETENTION_MS);
+            } catch (Exception ignored) {
+            }
+            synchronized (Stats.class) {
+                if (gen == windowGen) {
+                    if (fresh != null) windowTotals = fresh;
+                    windowAt = System.currentTimeMillis();
+                    windowRefreshing = false;
+                }
+            }
+        }, "stats-window");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     private static synchronized long[] todayTotals() {

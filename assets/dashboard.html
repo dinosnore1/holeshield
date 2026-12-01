@@ -566,8 +566,8 @@ html[data-theme="light"] .loginField:focus-within{box-shadow:0 0 0 3px rgba(27,1
     </svg>
     <div class="heroCopy">
       <span class="eyebrow">Protection overview</span>
-      <h2 id="heroTitle">Hole Shield is starting…</h2>
-      <p id="heroSub">Loading the embedded resolver and dashboard.</p>
+      <h2 id="heroTitle">Loading your overview…</h2>
+      <p id="heroSub">Reading the last 30 days of queries.</p>
       <div class="heroMeta">
         <span class="metaChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/></svg><span id="heroUpstream">Encrypted DNS</span></span>
         <span class="metaChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 11h18"/></svg><span id="heroSchedule">Always on</span></span>
@@ -1581,11 +1581,38 @@ html[data-theme="light"] .loginField:focus-within{box-shadow:0 0 0 3px rgba(27,1
     });
   }
 
+  var summaryWait = 0;
+  var loadAllBusy = false;
+
+  /** Show a hint (and retry) if the summary takes unusually long. */
+  function summaryPending(){
+    if (summaryWait) return;
+    summaryWait = setTimeout(function(){
+      summaryWait = 0;
+      if($("#heroTitle").textContent !== "Loading your overview…") return;
+      $("#heroTitle").textContent = "Still reading history…";
+      $("#heroSub").textContent = "Large logs take a moment on this device. The dashboard keeps trying.";
+      setTimeout(loadSummary, 4000);
+    }, 6000);
+  }
+
+  function loadSummary(){
+    return safe("/api/stats/summary").then(function(s){
+      if(!s) return null;
+      if(summaryWait){ clearTimeout(summaryWait); summaryWait = 0; }
+      renderSummary(s);
+      return s;
+    });
+  }
+
   function loadAll(){
+    if(loadAllBusy) return;
+    loadAllBusy = true;
     if (queryOffset === 0) loadQueries(true);
     loadListHealth();
-    Promise.all([
-      safe("/api/stats/summary"),
+    summaryPending();
+    var summary = loadSummary();
+    var rest = Promise.all([
       safe("/api/stats/top_domains?blocked=true&count=8"),
       safe("/api/stats/top_domains?blocked=false&count=8"),
       safe("/api/stats/top_clients?count=8"),
@@ -1595,22 +1622,24 @@ html[data-theme="light"] .loginField:focus-within{box-shadow:0 0 0 3px rgba(27,1
       safe("/api/lists"),
       safe("/api/stats/history?range=" + encodeURIComponent(state.chartRange)),
       safe("/api/settings/categories")
-    ]).then(function(a){
-      renderSummary(a[0]);
-      if(a[1]) renderList("#topBlocked", a[1].domains, "domain", "count", "No blocked queries yet.");
-      if(a[2]) renderList("#topAllowed", a[2].domains, "domain", "count", "No permitted queries yet.");
-      if(a[3]) renderList("#topClients", (a[3].clients||[]).map(function(x){
+    ]);
+    Promise.all([summary, rest]).then(function(a){
+      var all = a[1];
+      if(all[0]) renderList("#topBlocked", all[0].domains, "domain", "count", "No blocked queries yet.");
+      if(all[1]) renderList("#topAllowed", all[1].domains, "domain", "count", "No permitted queries yet.");
+      if(all[2]) renderList("#topClients", (all[2].clients||[]).map(function(x){
         return {name: x.name && x.name !== x.ip ? x.name + " · " + x.ip : x.ip, count: x.count};
       }), "name", "count", "No clients yet.");
-      if(a[4]) renderTypes(a[4]);
-      if(a[6]) renderInfo(a[6]);
-      if(a[7]) {
-        listData = a[7];
+      if(all[3]) renderTypes(all[3]);
+      if(all[5]) renderInfo(all[5]);
+      if(all[6]) {
+        listData = all[6];
         renderLists(listData, listHealth);
       }
-      if(a[8]) { renderHistory(a[8]); renderCategoryCounts(a[8]); }
-      if(a[9]) { renderCategorySwitches(a[9]); renderCategoryLevels(a[9]); }
-    });
+      if(all[7]) { renderHistory(all[7]); renderCategoryCounts(all[7]); }
+      if(all[8]) { renderCategorySwitches(all[8]); renderCategoryLevels(all[8]); }
+      loadAllBusy = false;
+    }, function(){ loadAllBusy = false; });
   }
 
   function loadChart(){
@@ -1912,7 +1941,7 @@ html[data-theme="light"] .loginField:focus-within{box-shadow:0 0 0 3px rgba(27,1
     if(document.hidden) return;
     if(!$("#login").classList.contains("hidden")) return;
     loadAll();
-  }, 5000);
+  }, 10000);
   setInterval(function(){
     if(document.hidden) return;
     if(state.chartRange !== "live") return;
