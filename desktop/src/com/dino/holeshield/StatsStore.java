@@ -777,20 +777,52 @@ final class StatsStore {
             }
             synchronized (this) {
                 if (expired && !key.equals(logWriterDay) && file.length() == length) {
-                    try {
-                        Files.move(tmp, file.toPath(), StandardCopyOption.ATOMIC_MOVE,
-                                StandardCopyOption.REPLACE_EXISTING);
-                    } catch (AtomicMoveNotSupportedException | FileAlreadyExistsException e) {
-                        // Some providers, including Windows, cannot atomically move over a file.
-                        Files.move(tmp, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                    }
+                    replaceFile(tmp, file);
                 }
             }
         } catch (java.io.IOException e) {
             System.err.println("Hole Shield: could not trim query partition " + file.getName()
-                    + ": " + e.getMessage());
+                    + ": " + e.getClass().getSimpleName() + (e.getMessage() == null
+                    ? "" : " " + e.getMessage()));
         } finally {
             if (tmp != null) tmp.toFile().delete();
+        }
+    }
+
+    /**
+     * Replaces {@code target} with {@code source}. Windows sometimes rejects the
+     * rename (antivirus scans, transient sharing violations), so retry briefly and
+     * fall back to rewriting the target in place.
+     */
+    private static void replaceFile(java.nio.file.Path source, File target) throws java.io.IOException {
+        java.io.IOException last = null;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            try {
+                try {
+                    Files.move(source, target.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                            StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException | FileAlreadyExistsException e) {
+                    Files.move(source, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
+                return;
+            } catch (java.io.IOException e) {
+                last = e;
+            }
+            try {
+                Thread.sleep(50L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        // Rewrite in place; the rename may be blocked while the file itself is writable.
+        try (java.io.InputStream in = Files.newInputStream(source);
+             java.io.OutputStream out = new FileOutputStream(target, false)) {
+            in.transferTo(out);
+            return;
+        } catch (java.io.IOException e) {
+            if (last != null) e.addSuppressed(last);
+            throw e;
         }
     }
 
