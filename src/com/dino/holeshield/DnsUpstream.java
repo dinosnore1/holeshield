@@ -140,6 +140,7 @@ final class DnsUpstream {
             // still usable while the service is being constructed.
             seedDohIps(host);
             if (dohIps.isEmpty()) resolveDoh(false);
+            else dohResolveAt = System.currentTimeMillis() + RESOLVE_OK_MS;
         }
 
         String dotName = p.dotHost == null ? "" : p.dotHost.trim();
@@ -149,6 +150,7 @@ final class DnsUpstream {
         if (useDot && !dotName.isEmpty()) {
             seedDotIps(dotName);
             if (dotIps.isEmpty()) resolveDot(false);
+            else dotResolveAt = System.currentTimeMillis() + RESOLVE_OK_MS;
         }
 
         if ("plain".equals(p.fallback) || "doh".equals(p.fallback)
@@ -318,12 +320,15 @@ final class DnsUpstream {
         }
         Runnable work = () -> {
             try {
-                List<InetAddress> found = async ? retryLookup(dohHost) : lookup(dohHost);
+                List<InetAddress> found = usable(async ? retryLookup(dohHost) : lookup(dohHost));
                 if (!found.isEmpty()) {
                     dohIps = found;
                     dohResolveAt = System.currentTimeMillis() + RESOLVE_OK_MS;
                 } else {
-                    dohResolveAt = System.currentTimeMillis() + RESOLVE_RETRY_MS;
+                    // Keep using the known addresses (seeded anycast or the last
+                    // good answer); retrying every 30s only adds load and log noise.
+                    dohResolveAt = System.currentTimeMillis()
+                            + (dohIps.isEmpty() ? RESOLVE_RETRY_MS : RESOLVE_OK_MS);
                 }
             } catch (Exception e) {
                 lastError = "Cannot resolve " + dohHost;
@@ -348,12 +353,13 @@ final class DnsUpstream {
         }
         Runnable work = () -> {
             try {
-                List<InetAddress> found = async ? retryLookup(dotHost) : lookup(dotHost);
+                List<InetAddress> found = usable(async ? retryLookup(dotHost) : lookup(dotHost));
                 if (!found.isEmpty()) {
                     dotIps = found;
                     dotResolveAt = System.currentTimeMillis() + RESOLVE_OK_MS;
                 } else {
-                    dotResolveAt = System.currentTimeMillis() + RESOLVE_RETRY_MS;
+                    dotResolveAt = System.currentTimeMillis()
+                            + (dotIps.isEmpty() ? RESOLVE_RETRY_MS : RESOLVE_OK_MS);
                 }
             } catch (Exception e) {
                 lastError = "Cannot resolve " + dotHost;
@@ -377,7 +383,25 @@ final class DnsUpstream {
         for (InetAddress a : all) {
             if (a != null) list.add(a);
         }
-        return Collections.unmodifiableList(list);
+        return usable(list);
+    }
+
+    /**
+     * Addresses we can actually connect to. A blocked upstream hostname is
+     * answered with 0.0.0.0, and accepting that would break encrypted DNS until
+     * the next restart, so unusable answers are dropped.
+     */
+    private static List<InetAddress> usable(List<InetAddress> addresses) {
+        ArrayList<InetAddress> out = new ArrayList<>();
+        if (addresses != null) {
+            for (InetAddress a : addresses) {
+                if (a == null || a.isAnyLocalAddress() || a.isLoopbackAddress()
+                        || a.isLinkLocalAddress() || a.isMulticastAddress()) continue;
+                if (!out.contains(a)) out.add(a);
+            }
+        }
+        return out.isEmpty() ? Collections.emptyList()
+                : Collections.unmodifiableList(out);
     }
 
     /**
