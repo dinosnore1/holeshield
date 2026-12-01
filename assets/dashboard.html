@@ -1958,18 +1958,44 @@ html[data-theme="light"] .loginField:focus-within{box-shadow:0 0 0 3px rgba(27,1
       if(target && targets.indexOf(target) < 0) targets.push(target);
     });
     if(!targets.length) return;
+    var clickedAt = 0;
+    function mark(link){
+      links.forEach(function(item){
+        var active = item === link;
+        item.classList.toggle("active", active);
+        if (active) item.setAttribute("aria-current", "location");
+        else item.removeAttribute("aria-current");
+      });
+    }
+    function linkFor(target){
+      for(var i = 0; i < links.length; i++){
+        if(links[i].getAttribute("href") === "#" + target.id) return links[i];
+      }
+      return null;
+    }
     function update(){
+      // A click already marked its section; let the page settle first so the
+      // scroll handler cannot revert it before the jump finishes.
+      if(Date.now() - clickedAt < 800) return;
       var current = targets[0];
       targets.forEach(function(target){
         if(target.getBoundingClientRect().top <= 140) current = target;
       });
-      links.forEach(function(link){
-        var active = link.getAttribute("href") === "#" + current.id;
-        link.classList.toggle("active", active);
-        if (active) link.setAttribute("aria-current", "location");
-        else link.removeAttribute("aria-current");
-      });
+      var doc = document.documentElement;
+      // The last section is often too short to reach the top; treat the end of
+      // the page as being inside it so its link lights up.
+      if(window.scrollY + window.innerHeight >= doc.scrollHeight - 2){
+        current = targets[targets.length - 1];
+      }
+      var link = linkFor(current);
+      if(link) mark(link);
     }
+    links.forEach(function(link){
+      link.addEventListener("click", function(){
+        clickedAt = Date.now();
+        mark(link);
+      });
+    });
     window.addEventListener("scroll", update, {passive:true});
     update();
   })();
