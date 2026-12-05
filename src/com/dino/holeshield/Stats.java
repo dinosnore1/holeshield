@@ -27,6 +27,7 @@ final class Stats {
 
     private static final String FILE = "holeshield_stats";
     private static final String RECENT_KEY = "recent";
+    private static final String TOTALS_KEY = "window_totals";
     static final String LOG_DIR = "querylog";
     static final String LOG_LEGACY = "query_log.tsv";
     private static final int RECENT_MAX = 40;
@@ -49,6 +50,8 @@ final class Stats {
     private static long windowAt;
     private static long windowGen;
     private static boolean windowRefreshing;
+    private static Context warmContext;
+    private static long lastTotalsWrite;
     private static long[] dayTotals;
     private static long dayAt;
     private static final Map<String, Object> cached = new HashMap<>();
@@ -158,6 +161,46 @@ final class Stats {
         }
         QueryDb.open(c);
         invalidate();
+        warmContext = c.getApplicationContext() != null ? c.getApplicationContext() : c;
+        restoreWindow(p);
+    }
+
+    /**
+     * The first dashboard load after a restart would otherwise wait for a full
+     * scan. Start from the last known totals and let the background refresh
+     * replace them.
+     */
+    private static void restoreWindow(SharedPreferences p) {
+        if (windowTotals != null) return;
+        String saved = p.getString(TOTALS_KEY, "");
+        if (saved == null || saved.isEmpty()) return;
+        String[] f = saved.split(",");
+        if (f.length != 7) return;
+        try {
+            long[] values = new long[6];
+            for (int i = 0; i < values.length; i++) values[i] = Long.parseLong(f[i]);
+            long at = Long.parseLong(f[6]);
+            long now = System.currentTimeMillis();
+            // Ignore old or clock-skewed snapshots; a future timestamp would
+            // otherwise keep the window from ever refreshing.
+            if (at <= 0 || at > now || now - at > 24L * 60L * 60L * 1000L) return;
+            windowTotals = values;
+            windowAt = at;
+        } catch (NumberFormatException ignored) { }
+    }
+
+    private static void persistWindow() {
+        Context c = warmContext;
+        long[] t = windowTotals;
+        long now = System.currentTimeMillis();
+        if (c == null || t == null || now - lastTotalsWrite < 300000L) return;
+        lastTotalsWrite = now;
+        try {
+            c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+                    .putString(TOTALS_KEY, t[0] + "," + t[1] + "," + t[2] + ","
+                            + t[3] + "," + t[4] + "," + t[5] + "," + windowAt)
+                    .apply();
+        } catch (Exception ignored) { }
     }
 
     /** Parses one TSV row; also used when importing the older log files. */
@@ -234,6 +277,7 @@ final class Stats {
         if (windowTotals == null) {
             windowTotals = QueryDb.rollingTotals(now - RETENTION_MS);
             windowAt = System.currentTimeMillis();
+            persistWindow();
             return windowTotals;
         }
         if (now - windowAt > WINDOW_TTL && !windowRefreshing) {
@@ -252,8 +296,13 @@ final class Stats {
             }
             synchronized (Stats.class) {
                 if (gen == windowGen) {
-                    if (fresh != null) windowTotals = fresh;
-                    windowAt = System.currentTimeMillis();
+                    if (fresh != null) {
+                        windowTotals = fresh;
+                        windowAt = System.currentTimeMillis();
+                        persistWindow();
+                    } else {
+                        windowAt = System.currentTimeMillis();
+                    }
                     windowRefreshing = false;
                 }
             }
