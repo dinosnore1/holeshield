@@ -11,9 +11,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import static com.dino.holeshield.ReverseLogReader.RETENTION_MS;
 
@@ -28,6 +30,8 @@ final class Stats {
     private static final String FILE = "holeshield_stats";
     private static final String RECENT_KEY = "recent";
     private static final String TOTALS_KEY = "window_totals";
+    private static final String UNIQUE_DOMAINS_KEY = "unique_domains";
+    private static final String UNIQUE_CLIENTS_KEY = "unique_clients";
     static final String LOG_DIR = "querylog";
     static final String LOG_LEGACY = "query_log.tsv";
     private static final int RECENT_MAX = 40;
@@ -56,6 +60,8 @@ final class Stats {
     private static long dayAt;
     private static final Map<String, Object> cached = new HashMap<>();
     private static final Map<String, Long> cachedAt = new HashMap<>();
+    private static final Set<String> cacheRefreshing = new HashSet<>();
+    private static long cacheGen;
 
     static final class Blocked {
         final String name;
@@ -163,6 +169,8 @@ final class Stats {
         invalidate();
         warmContext = c.getApplicationContext() != null ? c.getApplicationContext() : c;
         restoreWindow(p);
+        restoreCount(p, UNIQUE_DOMAINS_KEY, "unique:domain");
+        restoreCount(p, UNIQUE_CLIENTS_KEY, "unique:client");
     }
 
     /**
@@ -203,6 +211,36 @@ final class Stats {
         } catch (Exception ignored) { }
     }
 
+    /**
+     * Unique domain and client counts are another slow scan on TV hardware.
+     * Restore them alongside the totals so the first summary after a restart
+     * can paint while the recount runs in the background.
+     */
+    private static void restoreCount(SharedPreferences p, String prefKey, String cacheKey) {
+        String saved = p.getString(prefKey, "");
+        if (saved == null || saved.isEmpty()) return;
+        int comma = saved.indexOf(',');
+        if (comma <= 0) return;
+        try {
+            int value = Integer.parseInt(saved.substring(0, comma));
+            long at = Long.parseLong(saved.substring(comma + 1));
+            long now = System.currentTimeMillis();
+            if (value < 0 || at <= 0 || at > now
+                    || now - at > 24L * 60L * 60L * 1000L) return;
+            cached.put(cacheKey, Collections.singletonList(new Top("", value)));
+            cachedAt.put(cacheKey, at);
+        } catch (NumberFormatException ignored) { }
+    }
+
+    private static void persistCount(String prefKey, int value, long at) {
+        Context c = warmContext;
+        if (c == null) return;
+        try {
+            c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+                    .putString(prefKey, value + "," + at).apply();
+        } catch (Exception ignored) { }
+    }
+
     /** Parses one TSV row; also used when importing the older log files. */
     static Entry parseLogLine(String line) {
         String[] f = line.split("\t", -1);
@@ -225,6 +263,7 @@ final class Stats {
         dayTotals = null;
         cached.clear();
         cachedAt.clear();
+        cacheGen++;
     }
 
     static synchronized void save(Context c) {
@@ -335,15 +374,56 @@ final class Stats {
     }
 
     static synchronized int uniqueDomains() {
-        return cache("unique:domain", TOP_TTL,
-                () -> Collections.singletonList(new Top("", QueryDb.unique(
-                        "domain", System.currentTimeMillis() - RETENTION_MS)))).get(0).count;
+        return uniqueCount("unique:domain", UNIQUE_DOMAINS_KEY, "domain");
     }
 
     static synchronized int clientCount() {
-        return cache("unique:client", TOP_TTL,
-                () -> Collections.singletonList(new Top("", QueryDb.unique(
-                        "client", System.currentTimeMillis() - RETENTION_MS)))).get(0).count;
+        return uniqueCount("unique:client", UNIQUE_CLIENTS_KEY, "client");
+    }
+
+    /**
+     * Serve the last count while a background recount runs. The scan takes
+     * seconds on TV hardware, and blocking on it made every summary request
+     * after the cache expired look hung.
+     */
+    @SuppressWarnings("unchecked")
+    private static int uniqueCount(String cacheKey, String prefKey, String column) {
+        long now = System.currentTimeMillis();
+        Long at = cachedAt.get(cacheKey);
+        List<Top> saved = (List<Top>) cached.get(cacheKey);
+        if (at != null && saved != null && !saved.isEmpty()) {
+            if (now - at > TOP_TTL) refreshCount(cacheKey, prefKey, column);
+            return saved.get(0).count;
+        }
+        int value = QueryDb.unique(column, now - RETENTION_MS);
+        long done = System.currentTimeMillis();
+        cached.put(cacheKey, Collections.singletonList(new Top("", value)));
+        cachedAt.put(cacheKey, done);
+        persistCount(prefKey, value, done);
+        return value;
+    }
+
+    private static void refreshCount(String cacheKey, String prefKey, String column) {
+        if (!cacheRefreshing.add(cacheKey)) return;
+        long gen = cacheGen;
+        Thread worker = new Thread(() -> {
+            int value = -1;
+            try {
+                value = QueryDb.unique(column, System.currentTimeMillis() - RETENTION_MS);
+            } catch (Exception ignored) {
+            }
+            synchronized (Stats.class) {
+                cacheRefreshing.remove(cacheKey);
+                if (gen == cacheGen && value >= 0) {
+                    long at = System.currentTimeMillis();
+                    cached.put(cacheKey, Collections.singletonList(new Top("", value)));
+                    cachedAt.put(cacheKey, at);
+                    persistCount(prefKey, value, at);
+                }
+            }
+        }, "stats-count");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     static List<Blocked> recent() {
