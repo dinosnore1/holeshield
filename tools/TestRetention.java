@@ -11,6 +11,13 @@ public final class TestRetention {
     public static void main(String[] args) {
         long now = 1_800_000_000_000L;
 
+        check(SystemUpdateDomains.contains("SWSCAN.APPLE.COM."), "Apple update hostname normalized");
+        check(SystemUpdateDomains.contains("a.dl.delivery.mp.microsoft.com"), "Windows update family");
+        check(SystemUpdateDomains.contains("security.ubuntu.com"), "Ubuntu security updates");
+        check(!SystemUpdateDomains.contains("evilwindowsupdate.com"), "suffix boundary enforced");
+        check(!SystemUpdateDomains.contains("swscan.apple.com.example.org"), "hostname suffix spoof refused");
+        check(!SystemUpdateDomains.contains("metrics.apple.com"), "unrelated Apple host not allowed");
+
         check(!Retention.expired(Retention.cutoff(now), now),
                 "a row exactly at the cutoff is still retained");
         check(Retention.expired(Retention.cutoff(now) - 1, now),

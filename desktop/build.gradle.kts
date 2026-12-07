@@ -28,7 +28,7 @@ sourceSets.main {
 tasks.compileJava {
     val shared = listOf(
         "DnsPacket", "Gravity", "HostsParser", "Blocklists", "WebAuth",
-        "Retention", "AccentPalette", "ListFetchProgress", "ReverseLogReader",
+        "Retention", "AccentPalette", "ListFetchProgress", "ReverseLogReader", "SystemUpdateDomains",
     )
     source(shared.map { file("../src/com/dino/holeshield/$it.java") })
 }

@@ -206,6 +206,14 @@ public final class DesktopTest {
         check(filter.check("ads.doubleclick.net").blocked, "seed subdomain blocked");
         check(!filter.check("example.com").blocked, "unlisted domain allowed");
         check(filter.check("localhost").blocked == false, "single label ignored");
+        check(filter.check("swscan.apple.com").allowed, "system update host allowed");
+        check(filter.check("x.windowsupdate.com").allowed, "Windows update family allowed");
+        check(!filter.check("fakewindowsupdate.com").allowed, "update family boundary");
+        check(filter.addRule(false, FilterEngine.EXACT, "swscan.apple.com"),
+                "explicit update host block added");
+        check(filter.check("swscan.apple.com").blocked, "explicit block overrides protection");
+        check(filter.removeRule(false, FilterEngine.EXACT, "swscan.apple.com"),
+                "explicit update host block removed");
 
         check(filter.addRule(true, FilterEngine.EXACT, "doubleclick.net"),
                 "add allow rule");

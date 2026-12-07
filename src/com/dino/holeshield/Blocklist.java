@@ -584,6 +584,16 @@ final class Blocklist {
         String reAllow = findRegex(regexAllowed, h);
         if (reAllow != null) return Decision.allow("/" + reAllow + "/");
 
+        if (SystemUpdateDomains.contains(h)) {
+            String exactBlock = findExact(exactBlocked, h);
+            if (exactBlock != null) return Decision.block(exactBlock, "custom", "Custom");
+            String wildBlock = findSubdomain(wildcardBlocked, h);
+            if (wildBlock != null) return Decision.block("*." + wildBlock, "wildcard", "Custom");
+            String reBlock = findRegex(regexBlocked, h);
+            if (reBlock != null) return Decision.block("/" + reBlock + "/", "regex", "Custom");
+            return Decision.allow("system update");
+        }
+
         int flags = gravity.flagsOf(Gravity.hash(h));
         if ((flags & categoryMask) != 0) {
             return Decision.block(h, "gravity", categoryName(flags));

@@ -198,3 +198,17 @@ from `src/com/dino/holeshield/`; there are no copies to keep in sync.
   and Windows may warn the first time a release is installed.
 - The dashboard is served over plain HTTP on the LAN. Set a password if other
   devices can reach it.
+
+## System update domains
+
+Hole Shield allows a small built-in set of known macOS, Windows and Linux
+update hosts through third-party blocklists, including CNAME blocking. Explicit
+user and per-client block rules still take precedence. Windows update endpoint
+families cover subdomains; other listed hosts are exact matches. These
+exceptions apply to every client using the resolver and can permit other
+content served from the same host. Vendors and Linux mirrors change over time,
+so this list is not exhaustive and cannot guarantee updates will always work.
+Additional endpoints can be added using normal allow rules.
+
+References: [Microsoft Windows 11 endpoints](https://learn.microsoft.com/en-us/windows/privacy/manage-windows-11-endpoints),
+[Ubuntu security updates](https://documentation.ubuntu.com/security/security-updates/).

@@ -411,6 +411,15 @@ final class FilterEngine {
         String reAllow = findRegex(regexAllowed, h);
         if (reAllow != null) return Decision.allow("/" + reAllow + "/");
 
+        if (SystemUpdateDomains.contains(h)) {
+            if (exactBlocked.contains(h)) return Decision.block(h, "custom", "Custom");
+            String wildBlock = findSubdomain(wildcardBlocked, h);
+            if (wildBlock != null) return Decision.block("*." + wildBlock, "wildcard", "Custom");
+            String reBlock = findRegex(regexBlocked, h);
+            if (reBlock != null) return Decision.block("/" + reBlock + "/", "regex", "Custom");
+            return Decision.allow("system update");
+        }
+
         Gravity g = gravity;
         int mask = categoryMask;
         int flags = g.flagsOf(Gravity.hash(h));

@@ -16,6 +16,7 @@ mkdir -p "$OUT"
   src/com/dino/holeshield/WebAuth.java \
   src/com/dino/holeshield/Gravity.java \
   src/com/dino/holeshield/Retention.java \
+  src/com/dino/holeshield/SystemUpdateDomains.java \
   src/com/dino/holeshield/UpdateVerifier.java \
   tools/TestDns.java \
   tools/TestUpdate.java \
