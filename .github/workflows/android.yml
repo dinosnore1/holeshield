@@ -10,12 +10,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "27"
 
       - name: Desktop checks
         run: ./tools/test.sh
@@ -31,12 +31,12 @@ jobs:
           fi
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           yes | "$MANAGER" --licenses >/dev/null 2>&1 || true
-          "$MANAGER" --sdk_root="$SDK" "platforms;android-36" "build-tools;36.0.0"
+          "$MANAGER" --sdk_root="$SDK" "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Build APK
         run: ./build.sh
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: holeshield-apk
           path: build/holeshield.apk
