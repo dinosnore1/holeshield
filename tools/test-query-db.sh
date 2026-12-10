@@ -29,11 +29,17 @@ if [ ! -f "$STDLIB" ]; then
   STDLIB="$(find /opt/homebrew/Cellar/kotlin -name 'kotlin-stdlib.jar' 2>/dev/null | sort -V | tail -1)"
 fi
 KOTLINC="${KOTLINC:-kotlinc}"
-"$KOTLINC" -cp "$JAR:$CLASSES:$STDLIB" -d "$OUT/classes" tools/TestQueryDb.kt
-find "$CLASSES" "$OUT/classes" -name '*.class' > "$OUT/classes.txt"
-"$BT/d8" --release --min-api 26 --lib "$JAR" --output "$OUT/dex" @"$OUT/classes.txt" "$STDLIB"
+# The app classes are Java 27 bytecode, which the bundled d8 cannot read, so
+# reuse the dex Gradle already built for the APK and dex only the test class
+# (compiled at JVM 17, which the bundled d8 accepts). The Kotlin stdlib is
+# already inside the app dex, so it is only a compile-time library here.
+"$KOTLINC" -jvm-target 17 -cp "$JAR:$CLASSES:$STDLIB" -d "$OUT/classes" tools/TestQueryDb.kt
+find "$OUT/classes" -name '*.class' > "$OUT/classes.txt"
+"$BT/d8" --release --min-api 26 --lib "$JAR" --lib "$STDLIB" --output "$OUT/dex" @"$OUT/classes.txt"
+unzip -o -q build/holeshield.apk classes.dex -d "$OUT/appdex"
 "$BT/aapt2" link -I "$JAR" --manifest "$OUT/AndroidManifest.xml" -o "$OUT/test.apk"
-(cd "$OUT/dex" && zip -q ../test.apk classes.dex)
+(cd "$OUT/appdex" && zip -q ../test.apk classes.dex)
+(cd "$OUT/dex" && cp classes.dex classes2.dex && zip -q ../test.apk classes2.dex)
 "$BT/zipalign" -f 4 "$OUT/test.apk" "$OUT/aligned.apk"
 "$JDK/bin/keytool" -genkeypair -keystore "$OUT/test.keystore" -alias test \
     -keyalg RSA -keysize 2048 -validity 30 -storepass android -keypass android \
