@@ -1,51 +1,51 @@
 {
-  "updated": "2026-11-22T18:56:02Z",
+  "updated": "2026-12-10T19:24:11Z",
   "stable": {
-    "version": "2.3.6",
-    "versionCode": 14,
-    "url": "https://github.com/dinosnore1/holeshield/releases/tag/v2.3.6-holeshield",
-    "apk": "https://dinosnore1.github.io/holeshield/holeshield-2.3.6.apk",
-    "sha256": "bf5aacef8a533b78bd999525c5941af05d55436c3395158b9d8abcd4bae62c82",
-    "size": 285308,
-    "notes": "Rolling 30-day DNS statistics and query history, with paging in the web dashboard."
+    "version": "2.5.0",
+    "versionCode": 15,
+    "url": "https://github.com/dinosnore1/holeshield/releases/tag/v2.5.0-holeshield",
+    "apk": "https://dinosnore1.github.io/holeshield/holeshield-2.5.0.apk",
+    "sha256": "c79fbf833d9e35b1d911002a73c9282ee095c1272dbe07a234ebc7a85235212f",
+    "size": 1022537,
+    "notes": "Kotlin rewrite and latest toolchain (Gradle, Kotlin 2.5, Compose 1.13), desktop Compose Query Log, built-in OS-update protection, dashboard and STB fixes."
   },
   "beta": {
-    "version": "2.3.6",
-    "versionCode": 14,
-    "url": "https://github.com/dinosnore1/holeshield/releases/tag/v2.3.6-holeshield",
-    "apk": "https://dinosnore1.github.io/holeshield/holeshield-2.3.6.apk",
-    "sha256": "bf5aacef8a533b78bd999525c5941af05d55436c3395158b9d8abcd4bae62c82",
-    "size": 285308,
-    "notes": "Rolling 30-day DNS statistics and query history, with paging in the web dashboard."
+    "version": "2.5.0",
+    "versionCode": 15,
+    "url": "https://github.com/dinosnore1/holeshield/releases/tag/v2.5.0-holeshield",
+    "apk": "https://dinosnore1.github.io/holeshield/holeshield-2.5.0.apk",
+    "sha256": "c79fbf833d9e35b1d911002a73c9282ee095c1272dbe07a234ebc7a85235212f",
+    "size": 1022537,
+    "notes": "Kotlin rewrite and latest toolchain (Gradle, Kotlin 2.5, Compose 1.13), desktop Compose Query Log, built-in OS-update protection, dashboard and STB fixes."
   },
   "desktop": {
-    "version": "2.3.6",
-    "url": "https://github.com/dinosnore1/holeshield/releases/tag/v2.3.6-holeshield",
-    "notes": "Rolling 30-day DNS statistics and query history, with paging in the web dashboard.",
+    "version": "2.5.0",
+    "url": "https://github.com/dinosnore1/holeshield/releases/tag/v2.5.0-holeshield",
+    "notes": "Kotlin rewrite and latest toolchain (Gradle, Kotlin 2.5, Compose 1.13), desktop Compose Query Log, built-in OS-update protection, dashboard and STB fixes.",
     "assets": {
       "macos-pkg": {
-        "name": "Hole-Shield-2.3.6-universal.pkg",
-        "url": "https://github.com/dinosnore1/holeshield/releases/download/v2.3.6-holeshield/Hole-Shield-2.3.6-universal.pkg",
-        "sha256": "61627d2abf916313d64f552c7e28953ac789f7bd9b648e6b9b113f97504aeadb",
-        "size": 49309120
+        "name": "Hole-Shield-2.5.0-universal.pkg",
+        "url": "https://github.com/dinosnore1/holeshield/releases/download/v2.5.0-holeshield/Hole-Shield-2.5.0-universal.pkg",
+        "sha256": "c0e3992a8d9008782dd293d1b5fca06506f820d51fe73db99bcfadb547cab835",
+        "size": 195108766
       },
       "windows-msi": {
-        "name": "Hole-Shield-2.3.6.msi",
-        "url": "https://github.com/dinosnore1/holeshield/releases/download/v2.3.6-holeshield/Hole-Shield-2.3.6.msi",
-        "sha256": "ce7c0f9044f4cf20f5aefd233d220b9e7a938f8da1e3c1b6a3579ccbe82c9879",
-        "size": 25572690
+        "name": "Hole-Shield-2.5.0.msi",
+        "url": "https://github.com/dinosnore1/holeshield/releases/download/v2.5.0-holeshield/Hole-Shield-2.5.0.msi",
+        "sha256": "9d119f75f31d14075f83b7964632f66e52a909a2ac7113ac8e3423e101699727",
+        "size": 99224341
       },
       "linux-deb": {
-        "name": "holeshield_2.3.6-1_amd64.deb",
-        "url": "https://github.com/dinosnore1/holeshield/releases/download/v2.3.6-holeshield/holeshield_2.3.6-1_amd64.deb",
-        "sha256": "8d2c7a60d8fd99c5aaf74c81269fdd2fef66cd2fce5a93576a0678f2e1762c95",
-        "size": 21674588
+        "name": "holeshield_2.5.0_amd64.deb",
+        "url": "https://github.com/dinosnore1/holeshield/releases/download/v2.5.0-holeshield/holeshield_2.5.0_amd64.deb",
+        "sha256": "63ab10e6ede471b28f2799c119b53a4cae723752550d65ed1184c253630f9e9d",
+        "size": 94172086
       },
       "linux-rpm": {
-        "name": "holeshield-2.3.6-1.x86_64.rpm",
-        "url": "https://github.com/dinosnore1/holeshield/releases/download/v2.3.6-holeshield/holeshield-2.3.6-1.x86_64.rpm",
-        "sha256": "d37f090c5fc3a03060534be3e507cd40587da146ef957faa399080680bdf430e",
-        "size": 28539085
+        "name": "holeshield-2.5.0-1.x86_64.rpm",
+        "url": "https://github.com/dinosnore1/holeshield/releases/download/v2.5.0-holeshield/holeshield-2.5.0-1.x86_64.rpm",
+        "sha256": "f938be460dfbed32c801eb4b24df0b910433c83101e28875ebca4511e2a01a2b",
+        "size": 102402286
       }
     }
   }
