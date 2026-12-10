@@ -25,15 +25,8 @@ sourceSets.main {
     resources.include("icon-master.png", "seed-blocklist.txt", "dashboard.html")
 }
 
-tasks.compileJava {
-    val shared = listOf(
-        "DnsPacket", "Blocklists", "ReverseLogReader",
-    )
-    source(shared.map { file("../src/com/dino/holeshield/$it.java") })
-}
-
 tasks.compileKotlin {
-    val sharedKotlin = listOf("Retention", "SystemUpdateDomains", "Gravity", "AccentPalette", "ListFetchProgress", "HostsParser", "WebAuth")
+    val sharedKotlin = listOf("Retention", "SystemUpdateDomains", "Gravity", "AccentPalette", "ListFetchProgress", "HostsParser", "WebAuth", "DnsPacket", "Blocklists", "ReverseLogReader")
     source(sharedKotlin.map { file("../src/com/dino/holeshield/$it.kt") })
 }
 

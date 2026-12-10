@@ -18,18 +18,17 @@ class Gravity private constructor(
     private val flagData: IntArray,
 ) {
     companion object {
-        @JvmField val ADS = 1
-        @JvmField val TRACKERS = 2
-        @JvmField val MALWARE = 4
-        @JvmField val ADULT = 8
-        @JvmField val PIRACY = 16
-        @JvmField val GAMBLING = 32
-        @JvmField val DATING = 64
-        @JvmField val SOCIAL = 128
-        @JvmField val OTHER = 256
+        const val ADS = 1
+        const val TRACKERS = 2
+        const val MALWARE = 4
+        const val ADULT = 8
+        const val PIRACY = 16
+        const val GAMBLING = 32
+        const val DATING = 64
+        const val SOCIAL = 128
+        const val OTHER = 256
 
-        @JvmField
-        val ALL: Int = ADS or TRACKERS or MALWARE or ADULT or PIRACY or
+        const val ALL: Int = ADS or TRACKERS or MALWARE or ADULT or PIRACY or
             GAMBLING or DATING or SOCIAL or OTHER
 
         private val EMPTY: Gravity = Gravity(LongArray(0), IntArray(0))
