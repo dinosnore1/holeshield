@@ -16,14 +16,14 @@ if [ ! -f "$STDLIB" ]; then
 fi
 
 JAVA_SOURCES=(
-  src/com/dino/holeshield/IpPacket.java
-  src/com/dino/holeshield/UpdateVerifier.java
   tools/TestDns.java
   tools/TestUpdate.java
   tools/TestRetention.java
 )
 KOTLIN_SOURCES=(
   src/com/dino/holeshield/Retention.kt
+  src/com/dino/holeshield/IpPacket.kt
+  src/com/dino/holeshield/UpdateVerifier.kt
   src/com/dino/holeshield/DnsPacket.kt
   src/com/dino/holeshield/Blocklists.kt
   src/com/dino/holeshield/Gravity.kt
