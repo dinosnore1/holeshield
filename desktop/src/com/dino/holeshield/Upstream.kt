@@ -12,7 +12,7 @@ import java.util.Locale
 
 /** DoH and plain-UDP upstream resolution with a small TTL cache. */
 internal interface Resolver {
-    fun resolve(payload: ByteArray, query: DnsPacket.Query): Upstream.Result
+    fun resolve(payload: ByteArray, query: DnsPacket.Query): Upstream.Result?
 }
 
 internal class Upstream(
