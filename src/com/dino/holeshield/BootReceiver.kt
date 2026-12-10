@@ -51,7 +51,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context?, intent: Intent?) {
         val action = intent?.action
         val boot = Intent.ACTION_BOOT_COMPLETED == action
-        val p = Prefs.load(context)
+        val p = Prefs.load(context!!)
         if (!p.protectionWanted || !p.startOnBoot) return
         if (DnsVpnService.running) return
 

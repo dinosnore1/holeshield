@@ -28,7 +28,7 @@ class ShieldWidget : AppWidgetProvider() {
         }
 
         private fun update(context: Context, manager: AppWidgetManager, id: Int) {
-            val prefs = Prefs.load(context)
+            val prefs = Prefs.load(context!!)
             val running = DnsVpnService.running
             val blocking = running && prefs.blockingActive()
             val status: String
@@ -87,7 +87,7 @@ class ShieldWidget : AppWidgetProvider() {
             service.setAction(DnsVpnService.ACTION_PAUSE_30)
             context!!.startService(service)
         } else if (ACTION_TOGGLE == action) {
-            val prefs = Prefs.load(context)
+            val prefs = Prefs.load(context!!)
             if (DnsVpnService.running && !prefs.blockingActive()) {
                 val service = Intent(context, DnsVpnService::class.java)
                 service.setAction(DnsVpnService.ACTION_RESUME)
