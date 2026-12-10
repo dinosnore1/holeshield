@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SDK="${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}"
-JDK="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
+JDK="${JAVA_HOME:-/opt/homebrew/opt/openjdk@27}"
 export JAVA_HOME="$JDK"
 export PATH="$JAVA_HOME/bin:$PATH"
 BT="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)"

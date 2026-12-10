@@ -114,7 +114,7 @@ router-wide setup.
 
 ## Build, test and package
 
-The build uses JDK 17 and the repository's Gradle wrapper. When launching the
+The build uses JDK 27 and the repository's Gradle wrapper. When launching the
 unpackaged `desktop/build/holeshield-desktop.jar`, keep its sibling `lib/`
 directory in place. Installers bundle both the Java and Compose runtimes.
 

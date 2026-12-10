@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 SDK="${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}"
-JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
+JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@27}"
 export JAVA_HOME
 export PATH="$JAVA_HOME/bin:$PATH"
 JAR="$SDK/platforms/android-36/android.jar"

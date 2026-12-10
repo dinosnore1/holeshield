@@ -6,10 +6,10 @@ cd "$ROOT"
 
 if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/jpackage" ]; then
   JDK="$JAVA_HOME"
-elif [ -x /opt/homebrew/opt/openjdk@17/bin/jpackage ]; then
-  JDK=/opt/homebrew/opt/openjdk@17
-elif [ -x /usr/local/opt/openjdk@17/bin/jpackage ]; then
-  JDK=/usr/local/opt/openjdk@17
+elif [ -x /opt/homebrew/opt/openjdk@27/bin/jpackage ]; then
+  JDK=/opt/homebrew/opt/openjdk@27
+elif [ -x /usr/local/opt/openjdk@27/bin/jpackage ]; then
+  JDK=/usr/local/opt/openjdk@27
 else
   JDK="$(dirname "$(dirname "$(command -v jpackage)")")"
 fi

@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
+JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@27}"
 OUT=.test
 rm -rf "$OUT"
 mkdir -p "$OUT"

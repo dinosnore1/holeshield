@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $Root = Resolve-Path "$PSScriptRoot\..\.."
 $Jdk = $env:JAVA_HOME
-if (-not $Jdk) { throw "Set JAVA_HOME to a JDK 17 installation." }
+if (-not $Jdk) { throw "Set JAVA_HOME to a JDK 27 installation." }
 & "$PSScriptRoot\build.ps1"
 $Out = Join-Path $Root "desktop\build"
 $Dest = Join-Path $Out "dist"

@@ -9,8 +9,8 @@ plugins {
 }
 
 kotlin {
-    androidTarget { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
-    jvm("desktop") { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
+    androidTarget { compilerOptions { jvmTarget.set(JvmTarget.JVM_27) } }
+    jvm("desktop") { compilerOptions { jvmTarget.set(JvmTarget.JVM_27) } }
     sourceSets {
         commonMain.dependencies {
             implementation(compose.runtime)
@@ -50,8 +50,8 @@ android {
         versionName = "0.1"
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_27
+        targetCompatibility = JavaVersion.VERSION_27
     }
 }
 

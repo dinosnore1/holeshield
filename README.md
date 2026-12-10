@@ -159,9 +159,9 @@ shown.
   newer**.
 - No root. Root is only needed if you want to serve DNS on the standard **port
   53**; unrooted Android cannot bind it, so this app uses **5354** for LAN DNS.
-- To build: JDK 17 and Android SDK platform 36 + build-tools 36.x. The build
+- To build: JDK 27 and Android SDK platform 36 + build-tools 36.x. The build
   scripts default to `~/Library/Android/sdk` and
-  `/opt/homebrew/opt/openjdk@17`.
+  `/opt/homebrew/opt/openjdk@27`.
 
 ## Build
 
