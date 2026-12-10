@@ -18,14 +18,14 @@ the same allow/deny rules and the same web dashboard.
   with System, Dark and Light themes.
 - Tray / menu-bar controls, pause timers and launch-at-login.
 - Companion mode that logs in to a Hole Shield system already running on the LAN.
-- Native installers that bundle a Java runtime.
+- Native installers that bundle a JVM runtime.
 - In-app updates that verify a published SHA-256 and install the release for
   this system without opening a browser. The **About** page holds the update
   controls, a daily check and the "what's new" notes.
 
 ## Run from source
 
-For development only; the release ships native installers. Requires Java 17.
+For development only; the release ships native installers. Requires JDK 27.
 
 ```bash
 ./desktop/tools/build.sh
@@ -116,7 +116,7 @@ router-wide setup.
 
 The build uses JDK 27 and the repository's Gradle wrapper. When launching the
 unpackaged `desktop/build/holeshield-desktop.jar`, keep its sibling `lib/`
-directory in place. Installers bundle both the Java and Compose runtimes.
+directory in place. Installers bundle both the JVM and Compose runtimes.
 
 ```bash
 ./desktop/tools/test.sh       # headless core checks

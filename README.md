@@ -1,28 +1,71 @@
 # Hole Shield for Android TV, phones and desktop
 
-A self-contained DNS filter for Android TV, Google TV, Android phones,
-Windows, Linux and macOS. Hole Shield runs its own gravity engine, query log, statistics, web
-dashboard/API and an optional LAN DNS listener. It also runs a DNS-only VPN on
-the device so every app's lookups are filtered without root.
+[![Android checks](https://github.com/dinosnore1/holeshield/actions/workflows/android.yml/badge.svg)](https://github.com/dinosnore1/holeshield/actions/workflows/android.yml)
+[![Desktop builds](https://github.com/dinosnore1/holeshield/actions/workflows/desktop.yml/badge.svg)](https://github.com/dinosnore1/holeshield/actions/workflows/desktop.yml)
+[![Latest release](https://img.shields.io/github/v/release/dinosnore1/holeshield?sort=semver)](https://github.com/dinosnore1/holeshield/releases/latest)
 
-No Gradle, AndroidX or third-party libraries. Pure Java, built with the Android
-SDK command-line tools.
+A self-contained DNS filter for Android TV, Google TV, Android phones,
+Windows, Linux and macOS. Hole Shield runs its own gravity engine, query log,
+statistics, web dashboard/API and an optional LAN DNS listener. It also runs a
+DNS-only VPN on the device so every app's lookups are filtered without root.
+
+Written in Kotlin throughout and built with Gradle (AGP 9.5.3, Kotlin 2.5.0).
+The Android app has no third-party runtime libraries beyond the Kotlin standard
+library; the desktop app bundles Compose Multiplatform for its Query Log.
 
 ![Hole Shield icon](res/drawable/ic_launcher.png)
 
+## Contents
+
+- [Download](#download)
+- [Desktop port](#desktop-port)
+- [What it does](#what-it-does)
+- [Design](#design)
+- [Requirements](#requirements)
+- [Build](#build)
+- [First run](#first-run)
+- [How resolution works](#how-resolution-works)
+- [Dashboard and API](#dashboard-and-api)
+- [LAN DNS](#lan-dns)
+- [Settings](#settings)
+- [Rules](#rules)
+- [Privacy and security](#privacy-and-security)
+- [Troubleshooting](#troubleshooting)
+- [Project layout](#project-layout)
+- [Tests](#tests)
+
+## Highlights
+
+| | |
+|---|---|
+| **Rolling 30-day history** | Queries and counters retained for 30 days, with paging in the dashboard |
+| **System updates stay safe** | Built-in protection for Apple/Microsoft/Linux update hosts |
+| **Category levels** | Lite / Medium / Maximum blocklists for Ads, Trackers, Malware, Adult and more |
+| **Desktop + companion** | Native Windows/Linux/macOS app, or a console for a Hole Shield box on your LAN |
+| **In-app updates** | SHA-256-verified downloads, no browser involved |
+| **No root, no accounts** | DNS-only VPN on Android; nothing is uploaded |
+
 ## Download
 
-The latest prebuilt APK is attached to the
+The latest prebuilt builds are attached to the
 [GitHub release](https://github.com/dinosnore1/holeshield/releases/latest).
 The current source build is **2.5.0**.
 
+| Platform | Installer |
+|---|---|
+| Android TV / phone | `holeshield-2.5.0.apk` |
+| macOS (Intel + Apple Silicon) | `Hole-Shield-2.5.0-universal.pkg` |
+| Windows | `Hole-Shield-2.5.0.msi` / `Hole-Shield-2.5.0.exe` |
+| Linux | `holeshield_2.5.0-1_amd64.deb` / `holeshield-2.5.0-1.x86_64.rpm` |
+
 - **Package:** `com.dino.holeshield`
 - **Version:** 2.5.0 (`versionCode 15`)
-- **Desktop:** Java 17 app with a Compose Query Log and installers for Windows,
-  Linux and macOS (see `desktop/README.md`)
+- **Desktop:** Kotlin/JVM app (built with JDK 27, installers bundle a JVM
+  runtime) with a Compose Query Log and installers for Windows, Linux and
+  macOS (see `desktop/README.md`)
 - **Launcher label:** **Hole Shield** on phones, **Hole Shield TV** on televisions
 - **Minimum Android:** 8.0 (API 26)
-- **Target/compile SDK:** 36 (Android 16)
+- **Target/compile SDK:** 37.2 (Android 17)
 
 ## Desktop port
 
@@ -46,8 +89,11 @@ platform. See
 platform packaging notes. The GitHub Actions workflow
 `.github/workflows/desktop.yml` builds all three platforms.
 
-The [Compose Query Log prototype](compose-prototype/README.md) is a separate
-desktop and Android app. The main desktop app reuses its Query Log UI.
+The shared Compose Query Log lives in
+[`compose-prototype/src/commonMain`](compose-prototype/src/commonMain) and is
+compiled into the production desktop app (in local and Companion modes). The
+`compose-prototype` project also supplies the Gradle wrapper the desktop build
+uses; its standalone prototype app is no longer shipped.
 
 ## What it does
 
@@ -55,7 +101,7 @@ desktop and Android app. The main desktop app reuses its Query Log UI.
   and IPv6 DNS to the embedded resolver. The VPN does not carry video, downloads
   or general LAN traffic.
 - **Embedded gravity database.** Ships with a conservative seed list and a
-  maximum preset of 33 maintained ad, tracker, malware/phishing and TV-telemetry lists, including
+  maximum preset of maintained ad, tracker, malware/phishing and TV-telemetry lists, including
   Hagezi Ultimate, OISD Big, 1Hosts Xtra, AdGuard CNAME ads, Perflyst SmartTV
   and classic hosts lists. Tracker/telemetry and malware/phishing categories can be
   added or removed independently. The web dashboard shows Ads, Trackers and
@@ -65,9 +111,13 @@ desktop and Android app. The main desktop app reuses its Query Log UI.
   supported.
 - **Allow/deny rules.** Exact, wildcard and regex rules.
   Allow rules take precedence over gravity. `*.example.com` matches strict
-  subdomains, not the apex; `/regex/` supports Java regular expressions.
+  subdomains, not the apex; `/regex/` supports regular-expression rules.
 - **CNAME inspection.** If an upstream answer points at a blocked CNAME target,
   the answer is turned into a blocked reply.
+- **Operating-system update protection.** Known update hosts for macOS, Windows
+  and Linux are built in and cannot be blocked by third-party lists or CNAME
+  inspection, so blocklists cannot break system updates. An explicit user or
+  per-client allow/block rule still overrides this protection.
 - **Local DNS cache**, DoH or DNS-over-TLS upstream (Cloudflare by default)
   and a plain-DNS fallback. Choose the blocked response: `0.0.0.0`, NXDOMAIN or
   NODATA.
@@ -159,16 +209,18 @@ shown.
   newer**.
 - No root. Root is only needed if you want to serve DNS on the standard **port
   53**; unrooted Android cannot bind it, so this app uses **5354** for LAN DNS.
-- To build: JDK 27 and Android SDK platform 37.2 + build-tools 37.x. The build
-  scripts default to `~/Library/Android/sdk` and
-  `/opt/homebrew/opt/openjdk@27`.
+- To build: JDK 27. Gradle (via the wrapper) fetches AGP 9.5.3, Kotlin 2.5.0
+  and Compose 1.13.0. The APK build also needs Android SDK platform 37.2 +
+  build-tools 37.0.0. `tools/test.sh` needs a local `kotlinc` 2.5.0 on the
+  PATH (GitHub Actions installs one). The build scripts default to
+  `~/Library/Android/sdk` and `/opt/homebrew/opt/openjdk@27`.
 
 ## Build
 
 ```bash
-cd ~/holeshield
-./tools/test.sh          # 306 checks for DNS, packet, list, hash and web-auth code
-./build.sh               # writes build/holeshield.apk (sideload signing key)
+cd ~/Projects/Android/holeshield
+./tools/test.sh          # 306+12+15 checks: DNS, packets, lists, updates, retention, web-auth
+./build.sh               # Gradle build; writes build/holeshield.apk (sideload signing key)
 ```
 
 GitHub Actions runs the desktop checks and builds the APK on pushes and pull
@@ -372,7 +424,7 @@ Gravity/rule changes are applied live.
 - **Exact:** `ads.example.com` blocks only that name.
 - **Wildcard:** `*.example.com` blocks strict subdomains such as
   `ads.example.com`, but not `example.com` itself.
-- **Regex:** `/^ads[0-9]+\.example\.net$/` uses Java regex matching.
+- **Regex:** `/^ads[0-9]+\.example\.net$/` uses regular-expression matching.
 - **Allow rules** are evaluated before gravity and custom deny rules. An exact
   allow for a CNAME target also prevents CNAME blocking.
 - Custom rules are stored in the app's private preferences and persist across
@@ -446,7 +498,10 @@ res/values*/                 phone/TV launcher labels and theme colours
 docs/privacy.html            public privacy policy
 release/                     release notes and build records
 tools/TestDns.kt           desktop checks for DNS, packet and list code
-build.sh                     no-Gradle APK build
+build.sh                     Gradle APK build (assembleRelease)
+build.gradle.kts             Android app build (AGP 9.5.3, Kotlin 2.5.0, SDK 37.2)
+desktop/                     Kotlin desktop app (Swing shell + Compose Query Log)
+compose-prototype/           shared Compose Query Log sources + Gradle wrapper
 ```
 
 ## Tests
@@ -466,7 +521,7 @@ The app has been exercised on:
 - a Xiaomi/Redmi `M2012K11AI` phone (Android 17 / API 37, 1080×2400) in portrait
   and landscape (previous build);
 - clean Android 15 / API 35 and Android 16 / API 36 emulators (1080×1920) for
-  the current `2.3.1` build.
+  the `2.3.1` build.
 
 Verified across these devices:
 
@@ -517,5 +572,23 @@ Current `2.3.1` phone checks on the Android 15 and Android 16 emulators:
 - start at boot resumes protection and the `specialUse` service on both API
   levels;
 - dashboard, query log, gravity/rules and stats screens.
+
+### 2.5.0 verification
+
+- 306 Android JVM checks, 12 update checks and 15 retention checks pass
+  (`./tools/test.sh`); 332 desktop checks pass (`./desktop/tools/test.sh`),
+  including a clean-from-scratch desktop build.
+- On-device QueryDb instrumentation passes all four phases (seed, restart,
+  overload, overload-restart) on an Android TV box.
+- The 2.5.0 APK installed over 2.3.6 on the STB kept all history: dashboard
+  login and summary respond in about a second, `doubleclick.net` resolves to
+  `0.0.0.0`, `example.com` resolves normally, and `swscan.apple.com` resolves
+  through the built-in update protection.
+- Desktop macOS app image built and smoke-tested (blocked + allowed lookups,
+  dashboard API); the Swing control panel with the Compose Query Log launches
+  and renders on macOS.
+- GitHub Actions: Android checks, all four desktop builds (macOS arm64,
+  macOS Intel, Ubuntu, Windows) plus the universal macOS package, and Pages
+  are green.
 
 The active UI and resolver use the embedded engine only.
