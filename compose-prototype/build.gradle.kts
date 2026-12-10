@@ -2,10 +2,10 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
-    kotlin("multiplatform") version "2.2.21"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"
-    id("org.jetbrains.compose") version "1.9.3"
-    id("com.android.application") version "8.13.2"
+    kotlin("multiplatform") version "2.5.0"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
+    id("org.jetbrains.compose") version "1.13.0"
+    id("com.android.application") version "9.5.3"
 }
 
 kotlin {
@@ -40,7 +40,8 @@ kotlin {
 
 android {
     namespace = "com.dino.holeshield.prototype"
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 2
     defaultConfig {
         applicationId = "com.dino.holeshield.prototype"
         minSdk = 26

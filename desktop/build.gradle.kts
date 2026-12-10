@@ -2,9 +2,9 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     java
-    kotlin("jvm") version "2.2.21"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"
-    id("org.jetbrains.compose") version "1.9.3"
+    kotlin("jvm") version "2.5.0"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
+    id("org.jetbrains.compose") version "1.13.0"
 }
 
 java {
@@ -46,9 +46,10 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 val runtime = configurations.runtimeClasspath
-val bundleRuntime by tasks.registering(Sync::class) {
+val bundleRuntime = tasks.register<Sync>("bundleRuntime") {
     from(runtime)
     into(layout.buildDirectory.dir("lib"))
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
 tasks.jar {
