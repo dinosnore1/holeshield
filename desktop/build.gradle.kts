@@ -28,9 +28,14 @@ sourceSets.main {
 tasks.compileJava {
     val shared = listOf(
         "DnsPacket", "Gravity", "HostsParser", "Blocklists", "WebAuth",
-        "Retention", "AccentPalette", "ListFetchProgress", "ReverseLogReader", "SystemUpdateDomains",
+        "AccentPalette", "ListFetchProgress", "ReverseLogReader",
     )
     source(shared.map { file("../src/com/dino/holeshield/$it.java") })
+}
+
+tasks.compileKotlin {
+    val sharedKotlin = listOf("Retention", "SystemUpdateDomains")
+    source(sharedKotlin.map { file("../src/com/dino/holeshield/$it.kt") })
 }
 
 dependencies {
