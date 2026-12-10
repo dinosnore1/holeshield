@@ -422,30 +422,30 @@ upload query data. The full policy is in
 ```
 AndroidManifest.xml          leanback entry, DNS VPN service, boot receiver
 src/com/dino/holeshield/
-  MainActivity.java          TV/phone UI, settings, rules, query log
-  DnsVpnService.java         device tun lifecycle, packet loop, notification
-  DnsEngine.java             allow/gravity/CNAME resolution, logging
-  DnsUpstream.java           cache, DoH, plain DNS, startup IP seeding
-  DnsPacket.java             DNS parsing, replies, CNAME/TTL helpers (pure Java)
-  IpPacket.java              IPv4/IPv6 UDP reply builder (pure Java)
-  Blocklist.java             gravity lists, custom rules, downloads
-  Blocklists.java            maximum preset and existing-install migration
-  HostsParser.java           hosts/adblock line parsing and IP rejection
-  Stats.java                 statistics, query log and backup interface
-  QueryDb.java               indexed SQLite query history and rolling expiry
-  WebServer.java             dashboard HTTP server, v6/v5 API subset, auth
-  LanDnsServer.java          UDP + TCP LAN DNS listener
-  Prefs.java                 persisted settings and pause state
-  NetInfo.java               LAN IP (Wi-Fi/Ethernet preferred) and dashboard URL
-  Device.java                TV/phone detection and labels
-  Ui.java, Backdrop.java, ShieldView.java
+  MainActivity.kt          TV/phone UI, settings, rules, query log
+  DnsVpnService.kt         device tun lifecycle, packet loop, notification
+  DnsEngine.kt             allow/gravity/CNAME resolution, logging
+  DnsUpstream.kt           cache, DoH, plain DNS, startup IP seeding
+  DnsPacket.kt             DNS parsing, replies, CNAME/TTL helpers (pure Kotlin)
+  IpPacket.kt              IPv4/IPv6 UDP reply builder (pure Kotlin)
+  Blocklist.kt             gravity lists, custom rules, downloads
+  Blocklists.kt            maximum preset and existing-install migration
+  HostsParser.kt           hosts/adblock line parsing and IP rejection
+  Stats.kt                 statistics, query log and backup interface
+  QueryDb.kt               indexed SQLite query history and rolling expiry
+  WebServer.kt             dashboard HTTP server, v6/v5 API subset, auth
+  LanDnsServer.kt          UDP + TCP LAN DNS listener
+  Prefs.kt                 persisted settings and pause state
+  NetInfo.kt               LAN IP (Wi-Fi/Ethernet preferred) and dashboard URL
+  Device.kt                TV/phone detection and labels
+  Ui.kt, Backdrop.kt, ShieldView.kt
 assets/blocklist.txt         bundled seed list
 assets/dashboard.html        responsive web dashboard
 res/drawable/                launcher icon, TV banner, notification icon
 res/values*/                 phone/TV launcher labels and theme colours
 docs/privacy.html            public privacy policy
 release/                     release notes and build records
-tools/TestDns.java           desktop checks for DNS, packet and list code
+tools/TestDns.kt           desktop checks for DNS, packet and list code
 build.sh                     no-Gradle APK build
 ```
 

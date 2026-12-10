@@ -9,12 +9,16 @@ on:
       - "compose-prototype/gradle/wrapper/**"
       - "compose-prototype/gradlew*"
       - "assets/dashboard.html"
-      - "src/com/dino/holeshield/DnsPacket.java"
-      - "src/com/dino/holeshield/Gravity.java"
-      - "src/com/dino/holeshield/HostsParser.java"
-      - "src/com/dino/holeshield/Blocklists.java"
-      - "src/com/dino/holeshield/WebAuth.java"
-      - "src/com/dino/holeshield/ReverseLogReader.java"
+      - "src/com/dino/holeshield/DnsPacket.kt"
+      - "src/com/dino/holeshield/Gravity.kt"
+      - "src/com/dino/holeshield/HostsParser.kt"
+      - "src/com/dino/holeshield/Blocklists.kt"
+      - "src/com/dino/holeshield/WebAuth.kt"
+      - "src/com/dino/holeshield/ReverseLogReader.kt"
+      - "src/com/dino/holeshield/Retention.kt"
+      - "src/com/dino/holeshield/SystemUpdateDomains.kt"
+      - "src/com/dino/holeshield/AccentPalette.kt"
+      - "src/com/dino/holeshield/ListFetchProgress.kt"
       - ".github/workflows/desktop.yml"
   pull_request:
     paths:
@@ -23,7 +27,7 @@ on:
       - "compose-prototype/gradle/wrapper/**"
       - "compose-prototype/gradlew*"
       - "assets/dashboard.html"
-      - "src/com/dino/holeshield/ReverseLogReader.java"
+      - "src/com/dino/holeshield/ReverseLogReader.kt"
   workflow_dispatch:
 
 jobs:

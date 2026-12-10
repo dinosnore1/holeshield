@@ -3,7 +3,7 @@ package com.dino.holeshield
 import java.net.InetAddress
 
 /**
- * Desktop checks for the pure-Java DNS and packet code.
+ * Desktop checks for the pure-Kotlin DNS and packet code.
  * Build/run with tools/test.sh — no Android device needed.
  */
 class TestDns {

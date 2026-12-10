@@ -167,19 +167,19 @@ count on restart. Set `HOLESH_DESKTOP_HOME` to override the data directory.
 
 | File | Purpose |
 | --- | --- |
-| `DesktopApp.java` | Entry point, service lifecycle, arguments |
-| `DesktopPrefs.java` | Persistent settings |
-| `FilterEngine.java` | Gravity, custom rules, blocklist downloads |
-| `DnsService.java` | UDP/TCP listener, filtering and logging |
-| `Upstream.java` | DoH and plain DNS with TTL cache |
-| `StatsStore.java` | Query log, counters and chart history |
-| `WebDashboard.java` | Dashboard and compatible JSON API |
-| `ControlPanel.java` | Swing shell and desktop Query Log data/actions |
+| `DesktopApp.kt` | Entry point, service lifecycle, arguments |
+| `DesktopPrefs.kt` | Persistent settings |
+| `FilterEngine.kt` | Gravity, custom rules, blocklist downloads |
+| `DnsService.kt` | UDP/TCP listener, filtering and logging |
+| `Upstream.kt` | DoH and plain DNS with TTL cache |
+| `StatsStore.kt` | Query log, counters and chart history |
+| `WebDashboard.kt` | Dashboard and compatible JSON API |
+| `ControlPanel.kt` | Swing shell and desktop Query Log data/actions |
 | `DesktopQueryLogPanel.kt` | Embeds the Compose Query Log in the main window |
-| `TrayController.java` | Tray / menu-bar controls |
-| `Theme.java`, `Widgets.java`, `Icons.java` | UI kit |
-| `SystemIntegration.java` | Autostart, DNS commands, elevation |
-| `DesktopTest.java` | Headless checks |
+| `TrayController.kt` | Tray / menu-bar controls |
+| `Theme.kt`, `Widgets.kt`, `Icons.kt` | UI kit |
+| `SystemIntegration.kt` | Autostart, DNS commands, elevation |
+| `DesktopTest.kt` | Headless checks |
 
 Shared with the Android app: `DnsPacket`, `Gravity`, `HostsParser`,
 `Blocklists` and `WebAuth`. The desktop build compiles those files directly
