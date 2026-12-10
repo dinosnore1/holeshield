@@ -8,7 +8,12 @@ elif [ -x /opt/homebrew/opt/openjdk@27/bin/javac ]; then
 else
   JDK="$(dirname "$(dirname "$(command -v javac)")")"
 fi
+KOTLINC="${KOTLINC:-kotlinc}"
+STDLIB="/opt/homebrew/opt/kotlin/libexec/lib/kotlin-stdlib.jar"
+if [ ! -f "$STDLIB" ]; then
+  STDLIB="$(find /opt/homebrew/Cellar/kotlin -name 'kotlin-stdlib.jar' 2>/dev/null | sort -V | tail -1)"
+fi
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-"$JDK/bin/javac" -d "$OUT" "$ROOT/tools/IconDesigner.java"
-"$JDK/bin/java" -cp "$OUT" IconDesigner "$ROOT"
+"$KOTLINC" -cp "$STDLIB" -d "$OUT" "$ROOT/tools/IconDesigner.kt"
+"$JDK/bin/java" -cp "$OUT:$STDLIB" IconDesigner "$ROOT"

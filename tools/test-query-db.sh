@@ -20,9 +20,18 @@ cat > "$OUT/AndroidManifest.xml" <<EOF
     <instrumentation android:name="com.dino.holeshield.TestQueryDb" android:targetPackage="$PKG"/>
 </manifest>
 EOF
-"$JDK/bin/javac" --release 8 -cp "$JAR:build/classes" -d "$OUT/classes" tools/TestQueryDb.java
-find build/classes "$OUT/classes" -name '*.class' > "$OUT/classes.txt"
-"$BT/d8" --release --min-api 26 --lib "$JAR" --output "$OUT/dex" @"$OUT/classes.txt"
+CLASSES="build/tmp/kotlin-classes/release"
+if [ ! -d "$CLASSES" ]; then
+  CLASSES="build/classes"
+fi
+STDLIB="/opt/homebrew/opt/kotlin/libexec/lib/kotlin-stdlib.jar"
+if [ ! -f "$STDLIB" ]; then
+  STDLIB="$(find /opt/homebrew/Cellar/kotlin -name 'kotlin-stdlib.jar' 2>/dev/null | sort -V | tail -1)"
+fi
+KOTLINC="${KOTLINC:-kotlinc}"
+"$KOTLINC" -cp "$JAR:$CLASSES:$STDLIB" -d "$OUT/classes" tools/TestQueryDb.kt
+find "$CLASSES" "$OUT/classes" -name '*.class' > "$OUT/classes.txt"
+"$BT/d8" --release --min-api 26 --lib "$JAR" --output "$OUT/dex" @"$OUT/classes.txt" "$STDLIB"
 "$BT/aapt2" link -I "$JAR" --manifest "$OUT/AndroidManifest.xml" -o "$OUT/test.apk"
 (cd "$OUT/dex" && zip -q ../test.apk classes.dex)
 "$BT/zipalign" -f 4 "$OUT/test.apk" "$OUT/aligned.apk"

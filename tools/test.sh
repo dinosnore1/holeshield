@@ -15,11 +15,6 @@ if [ ! -f "$STDLIB" ]; then
   STDLIB="$(find /opt/homebrew/Cellar/kotlin -name 'kotlin-stdlib.jar' 2>/dev/null | sort -V | tail -1)"
 fi
 
-JAVA_SOURCES=(
-  tools/TestDns.java
-  tools/TestUpdate.java
-  tools/TestRetention.java
-)
 KOTLIN_SOURCES=(
   src/com/dino/holeshield/Retention.kt
   src/com/dino/holeshield/IpPacket.kt
@@ -30,10 +25,12 @@ KOTLIN_SOURCES=(
   src/com/dino/holeshield/HostsParser.kt
   src/com/dino/holeshield/WebAuth.kt
   src/com/dino/holeshield/SystemUpdateDomains.kt
+  tools/TestDns.kt
+  tools/TestUpdate.kt
+  tools/TestRetention.kt
 )
 
-"$KOTLINC" -cp "$STDLIB" -d "$OUT" "${KOTLIN_SOURCES[@]}" "${JAVA_SOURCES[@]}"
-"$JAVA_HOME/bin/javac" -cp "$OUT:$STDLIB" -d "$OUT" "${JAVA_SOURCES[@]}"
+"$KOTLINC" -cp "$STDLIB" -d "$OUT" "${KOTLIN_SOURCES[@]}"
 "$JAVA_HOME/bin/java" -cp "$OUT:$STDLIB" com.dino.holeshield.TestDns
 "$JAVA_HOME/bin/java" -cp "$OUT:$STDLIB" com.dino.holeshield.TestUpdate
 "$JAVA_HOME/bin/java" -cp "$OUT:$STDLIB" com.dino.holeshield.TestRetention
