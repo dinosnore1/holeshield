@@ -8,7 +8,7 @@ SDK="${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}"
 JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@27}"
 export JAVA_HOME
 export PATH="$JAVA_HOME/bin:$PATH"
-JAR="$SDK/platforms/android-36/android.jar"
+JAR="$SDK/platforms/android-37.2/android.jar"
 BT="$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)"
 LAMBDA="$BT/core-lambda-stubs.jar"
 

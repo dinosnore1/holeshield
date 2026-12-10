@@ -7,7 +7,7 @@ JDK="${JAVA_HOME:-/opt/homebrew/opt/openjdk@27}"
 export JAVA_HOME="$JDK"
 export PATH="$JAVA_HOME/bin:$PATH"
 BT="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)"
-JAR="$SDK/platforms/android-36/android.jar"
+JAR="$SDK/platforms/android-37.2/android.jar"
 ADB="${ADB:-$SDK/platform-tools/adb}"
 OUT="$(mktemp -d "${TMPDIR:-/tmp}/holeshield-db-test.XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
@@ -15,7 +15,7 @@ PKG=com.dino.holeshield.historytest
 mkdir -p "$OUT/classes" "$OUT/dex"
 cat > "$OUT/AndroidManifest.xml" <<EOF
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$PKG">
-    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
     <application android:label="Hole Shield History Test"/>
     <instrumentation android:name="com.dino.holeshield.TestQueryDb" android:targetPackage="$PKG"/>
 </manifest>

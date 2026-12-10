@@ -8,7 +8,7 @@ remains JDK-only. Further platform testing is deferred.
 
 ## Run
 
-Requirements: JDK 27; Android SDK Platform 36 for the Android build. Set
+Requirements: JDK 27; Android SDK Platform 37.2 for the Android build. Set
 `ANDROID_HOME` (or configure `sdk.dir` in an untracked `local.properties`).
 From this directory:
 
