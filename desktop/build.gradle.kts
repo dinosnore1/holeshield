@@ -27,14 +27,13 @@ sourceSets.main {
 
 tasks.compileJava {
     val shared = listOf(
-        "DnsPacket", "HostsParser", "Blocklists", "WebAuth",
-        "ReverseLogReader",
+        "DnsPacket", "Blocklists", "ReverseLogReader",
     )
     source(shared.map { file("../src/com/dino/holeshield/$it.java") })
 }
 
 tasks.compileKotlin {
-    val sharedKotlin = listOf("Retention", "SystemUpdateDomains", "Gravity", "AccentPalette", "ListFetchProgress")
+    val sharedKotlin = listOf("Retention", "SystemUpdateDomains", "Gravity", "AccentPalette", "ListFetchProgress", "HostsParser", "WebAuth")
     source(sharedKotlin.map { file("../src/com/dino/holeshield/$it.kt") })
 }
 
