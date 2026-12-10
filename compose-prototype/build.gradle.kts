@@ -26,7 +26,7 @@ kotlin {
         val jvmSharedMain by creating { dependsOn(commonMain.get()) }
         androidMain {
             dependsOn(jvmSharedMain)
-            dependencies { implementation("androidx.activity:activity-compose:1.10.1") }
+            dependencies { implementation("androidx.activity:activity-compose:1.13.0") }
         }
         val desktopMain by getting {
             dependsOn(jvmSharedMain)
