@@ -16,7 +16,7 @@ import javax.swing.SwingUtilities
 class DesktopApp private constructor(private val prefsState: DesktopPrefs) {
 
     companion object {
-        const val VERSION = "2.3.6"
+        const val VERSION = "2.5.0"
         const val NAME = "Hole Shield"
 
         @JvmStatic

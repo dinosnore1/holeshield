@@ -16,8 +16,8 @@ android {
         applicationId = "com.dino.holeshield"
         minSdk = 26
         targetSdk = 37
-        versionCode = 14
-        versionName = "2.3.6"
+        versionCode = 15
+        versionName = "2.5.0"
     }
 
     sourceSets {

@@ -14,10 +14,10 @@ SDK command-line tools.
 
 The latest prebuilt APK is attached to the
 [GitHub release](https://github.com/dinosnore1/holeshield/releases/latest).
-The current source build is **2.3.6**.
+The current source build is **2.5.0**.
 
 - **Package:** `com.dino.holeshield`
-- **Version:** 2.3.6 (`versionCode 14`)
+- **Version:** 2.5.0 (`versionCode 15`)
 - **Desktop:** Java 17 app with a Compose Query Log and installers for Windows,
   Linux and macOS (see `desktop/README.md`)
 - **Launcher label:** **Hole Shield** on phones, **Hole Shield TV** on televisions

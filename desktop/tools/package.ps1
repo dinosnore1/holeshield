@@ -39,7 +39,7 @@ Copy-Item "$Out\holeshield-desktop.jar" $Stage -Force
 Copy-Item "$Out\lib" $Stage -Recurse -Force
 
 $Name = "Hole Shield"
-$Version = "2.3.6"
+$Version = "2.5.0"
 $Base = @(
   "--name", $Name,
   "--app-version", $Version,

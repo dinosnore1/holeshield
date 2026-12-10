@@ -1,6 +1,6 @@
 param(
   [string]$Dist = "",
-  [string]$Version = "2.3.6",
+  [string]$Version = "2.5.0",
   [string]$AppExe = ""
 )
 $ErrorActionPreference = "Stop"
