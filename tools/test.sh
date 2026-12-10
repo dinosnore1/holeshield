@@ -21,7 +21,6 @@ JAVA_SOURCES=(
   src/com/dino/holeshield/HostsParser.java
   src/com/dino/holeshield/Blocklists.java
   src/com/dino/holeshield/WebAuth.java
-  src/com/dino/holeshield/Gravity.java
   src/com/dino/holeshield/UpdateVerifier.java
   tools/TestDns.java
   tools/TestUpdate.java
@@ -29,6 +28,7 @@ JAVA_SOURCES=(
 )
 KOTLIN_SOURCES=(
   src/com/dino/holeshield/Retention.kt
+  src/com/dino/holeshield/Gravity.kt
   src/com/dino/holeshield/SystemUpdateDomains.kt
 )
 
